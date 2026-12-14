@@ -2,6 +2,7 @@ package com.xchallenge.shared.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.xchallenge.shared.web.RequestId;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -43,6 +45,18 @@ class GlobalExceptionHandlerTest {
                         List.of(
                                 new FieldError("bio", "size must be between 0 and 3"),
                                 new FieldError("content", "must not be blank")));
+    }
+
+    @Test
+    void should_add_the_current_request_id_to_every_problem() {
+        MDC.put(RequestId.MDC_KEY, "handler-test-1234");
+        try {
+            ProblemDetail problem = handler.handleNotFound(new NotFoundException("Tweet not found"));
+
+            assertThat(problem.getProperties()).containsEntry("requestId", "handler-test-1234");
+        } finally {
+            MDC.remove(RequestId.MDC_KEY);
+        }
     }
 
     @Test
