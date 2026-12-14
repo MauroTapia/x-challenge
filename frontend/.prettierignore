@@ -1,0 +1,7 @@
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+# Generated from contracts/openapi.yaml by npm run gen:api
+src/api/schema.d.ts
