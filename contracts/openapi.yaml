@@ -575,7 +575,7 @@ components:
     Problem:
       type: object
       description: RFC 7807 Problem Details
-      required: [type, title, status]
+      required: [type, title, status, requestId]
       properties:
         type: { type: string, example: 'about:blank' }
         title: { type: string }
@@ -584,9 +584,7 @@ components:
         instance: { type: string }
         requestId:
           type: string
-          description: >-
-            Same value as the `X-Request-Id` response header. Optional until RequestIdFilter lands;
-            that commit moves it into `required` (constitution XI.1, V.5).
+          description: Same value as the `X-Request-Id` response header (constitution XI.1, V.5)
         errors:
           type: array
           items:

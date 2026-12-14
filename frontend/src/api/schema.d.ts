@@ -395,8 +395,8 @@ export interface components {
             status: number;
             detail?: string;
             instance?: string;
-            /** @description Same value as the `X-Request-Id` response header. Optional until RequestIdFilter lands; that commit moves it into `required` (constitution XI.1, V.5). */
-            requestId?: string;
+            /** @description Same value as the `X-Request-Id` response header (constitution XI.1, V.5) */
+            requestId: string;
             errors?: {
                 field: string;
                 message: string;
