@@ -1,10 +1,44 @@
+<!--
+Sync Impact Report
+- Version change: 1.0.0 → 1.1.0 (MINOR: new principles and materially expanded guidance, nothing removed)
+- Modified principles:
+  - V. One error format → V. Errors: one format, one place (exception hierarchy, logging per status class,
+    requestId in Problem, no ResponseStatusException)
+  - IX. Simplicity (YAGNI): bonus scope from enunciado section 6 made explicit
+    (Docker kept working, reply threads, optional SSE; images, notifications and retweets excluded)
+- Added principles: X. Design (SOLID applied) · XI. Logging and correlation id · XII. REST semantics ·
+  XIII. Retry policy · XIV. Formatting (Spotless)
+- Added: enforcement tags legend; Definition of Done items for formatting, request id and REST semantics
+- Removed sections: none
+- Header: names the enunciado ("Technical Challenge — Twitter Clone", sections 4 required, 6 bonus)
+- Engineer's revision before commit: X.1 first proposed repository ports in `domain` implemented by Spring
+  Data in `infrastructure`; replaced by Spring Data repositories in `infrastructure` used directly by
+  `application`, as ArchitectureTest requires (see AI_WORKFLOW.md)
+- Templates: not modified (read the constitution at runtime)
+- Deferred TODOs (rules whose enforcement does not exist yet; each lands in its own commit):
+  - TODO(ARCHUNIT): rules V.2, X.1–X.5 and XIII.6 are not yet in ArchitectureTest
+  - TODO(SPOTLESS): spotless-maven-plugin (palantir-java-format) bound to verify; one `style:` commit
+  - TODO(PRETTIER): Prettier + `format:check` script + CI step in the frontend job
+  - TODO(ESLINT): no-restricted-imports rule for openapi-fetch outside src/api (X.7)
+  - TODO(REQUEST_ID): RequestIdFilter + log pattern in shared; X-Request-Id middleware in the frontend client
+  - TODO(RETRY): shouldRetry predicate in the frontend; main.tsx currently retries every query once, 4xx included
+  - TODO(CONTRACT): proposed separately (Location on 201s, GET /tweets/{id}, X-Request-Id, Problem.requestId).
+    Problem.requestId stays optional until RequestIdFilter lands, so every commit keeps building
+Remove this comment before committing.
+-->
 # x-challenge Constitution — Golden Rules
 
 Twitter clone MVP for The Flock "AI Verified" challenge. Spring Boot 3 (Java 21) + PostgreSQL 16 + React (Vite, TS).
+Enunciado: "Technical Challenge — Twitter Clone" (section 4 = required features, section 6 = bonus).
 Source RFC: "RFC — Twitter clone (The Flock AI Verified)". Rubric: Functionality 25 · Testing 25 · Code quality 20 · Process 15 · Docs 10 · Bonus 5.
 
 These rules are **non-negotiable**. `/speckit-plan` must run the *Constitution Check* against them, and
 `/speckit-analyze` must flag any violation. Where a rule is enforced by a tool, the tool is named.
+
+Every rule from principle V onward ends with how it is checked:
+**[ArchUnit]** `ArchitectureTest` · **[test]** a unit or integration test · **[CI]** a build or lint step
+that fails the pipeline · **[review]** the engineer's line-by-line review of the diff.
+A rule nobody can check is not a rule: propose its check or drop it.
 
 ## Core Principles
 
@@ -49,11 +83,23 @@ These rules are **non-negotiable**. `/speckit-plan` must run the *Constitution C
 - Human review line by line (never delegated blindly to AI): password/token handling, per-resource authorization,
   data model and migrations.
 
-### V. One error format
-- All errors are RFC 7807 Problem Details (`application/problem+json`) produced by the single
-  `GlobalExceptionHandler`. Validation errors add an `errors` array of `{field, message}`.
-- Status codes: 400 validation, 401 unauthenticated, 403 not owner, 404 missing, 409 conflict (duplicate username/email).
-- Never leak stack traces, SQL or internal ids of other users' secrets.
+### V. Errors: one format, one place
+1. All errors are RFC 7807 Problem Details (`application/problem+json`) produced by the single
+   `GlobalExceptionHandler`. Validation errors add an `errors` array of `{field, message}`. **[test]**
+2. Only `com.xchallenge.shared.error` declares `@RestControllerAdvice` or `@ExceptionHandler`, and nothing
+   outside it uses `ResponseStatusException`. **[ArchUnit]**
+3. Domain and application code signal failures with typed exceptions from `shared.error`
+   (`NotFoundException`, `ForbiddenException`, `ConflictException`, `ValidationException`). Each type maps to
+   exactly one status in the handler. **[test]** one handler test per type.
+4. Status codes: 400 validation, 401 unauthenticated, 403 not owner, 404 missing, 409 conflict
+   (duplicate username/email). Spring's own 405/406/415 also come out as Problem Details. **[test]**
+5. Every Problem carries `requestId` (see XI). **[test]**
+6. A 5xx returns a generic `detail` and is logged once at ERROR with the stack trace. A 4xx is logged at
+   INFO or below, without a stack trace. **[test]** with `OutputCaptureExtension`.
+7. Never leak stack traces, SQL, class names or another user's data in a response. **[test]** for 500 +
+   `server.error.include-*: never`.
+8. No empty `catch`, no catch-and-ignore. Code that catches either rethrows with the cause or handles the
+   error fully. No `try/catch` in controllers. **[review]**
 
 ### VI. Cursor pagination, never OFFSET
 - Every list endpoint takes `?cursor=<opaque>&limit=<1..50, default 20>` and returns `{ items, nextCursor }`.
@@ -72,7 +118,96 @@ These rules are **non-negotiable**. `/speckit-plan` must run the *Constitution C
 ### IX. Simplicity (YAGNI)
 - Scope is exactly section 4 of the enunciado (see RFC "Alcance del MVP"). Bonus features only after every
   required feature is done, tested and merged.
+- Bonus scope (enunciado section 6, decided in the RFC), in this order:
+  1. Docker: `docker compose up -d --build` brings up the whole stack. Already delivered; it MUST keep working.
+  2. Reply threads: tweets with `parent_id` plus thread view.
+  3. Real-time timeline over SSE, only if time remains after 2.
+  Image uploads, notifications and retweets are out of scope. Adding one requires amending this principle.
 - Counters are computed with queries in the MVP. No Redis, no Kafka, no microservices.
+
+### X. Design (SOLID applied)
+SOLID is applied through these concrete rules, not cited in the abstract.
+1. **Dependency direction.** Repositories are Spring Data interfaces in `infrastructure`, as
+   `ArchitectureTest` already requires, and `application` services use them directly: the Spring Data
+   interface is the abstraction, so there is no extra port or adapter layer. `domain` never depends on
+   `infrastructure`, `application` or `api`. Raw data access (`EntityManager`, `JdbcTemplate`) lives only in
+   `infrastructure`. **[ArchUnit]**
+2. **Single responsibility.** A `@Service` constructor takes at most 5 dependencies. **[ArchUnit]**
+   One application service per use-case group (`TweetCommandService`, `TweetQueryService`). A class over
+   250 lines needs a reason in the PR. **[review]**
+3. **Thin controllers.** Controllers map HTTP to a service call and back: no business rules, no
+   `@Transactional`. Transactions start only in `application`; query methods are `readOnly = true`.
+   **[ArchUnit]** for the annotation placement, **[review]** for the rest.
+4. **Testable time and ids.** No `Instant.now()`, `LocalDateTime.now()`, `OffsetDateTime.now()` or
+   `System.currentTimeMillis()` outside the `Clock` configuration: inject `java.time.Clock`. **[ArchUnit]**
+5. **Immutable DTOs.** Classes in `..api..` whose names end in `Request` or `Response` are Java records.
+   **[ArchUnit]**
+6. **Open/closed, Liskov, interface segregation.** Ports are small and owned by the module that uses them.
+   No `instanceof` chains dispatching over domain types. No override that throws
+   `UnsupportedOperationException`. **[review]**
+7. **Frontend.** Components never call `fetch` or `openapi-fetch` directly. Data access lives in `src/api`
+   hooks built on TanStack Query. **[CI]** ESLint `no-restricted-imports`.
+
+### XI. Logging and correlation id
+1. A `RequestIdFilter` in `shared` runs before Spring Security. It takes `X-Request-Id` from the request if it
+   matches `^[A-Za-z0-9-]{8,64}$`, and generates a UUID otherwise. It puts the value in the MDC as `requestId`,
+   echoes it in the `X-Request-Id` response header of **every** response (401, 403 and 500 included), and
+   clears the MDC in `finally`. **[test]** integration tests for: echoed, generated, invalid replaced, 401
+   carries it.
+2. Every log line includes the request id (`logging.pattern.level` with `%X{requestId:-}`). **[test]**
+   `OutputCaptureExtension`.
+3. One INFO access-log line per request: method, route template, status, duration in ms. **[test]**
+4. SLF4J only. No `System.out`, no `printStackTrace`, no `java.util.logging`. **[ArchUnit]** (already in place)
+5. Never log passwords, access or refresh tokens, `Authorization` or `Cookie` headers, or `/auth/**` request
+   bodies. **[test]** a login test asserts the captured output contains neither the password nor the
+   tokens. **[review]**
+6. Levels: ERROR = a 5xx or a bug someone must act on. WARN = suspicious but handled (refresh-token reuse,
+   rejected request id). INFO = access log and business events (user registered, tweet deleted).
+   DEBUG is off by default. **[review]**
+7. The frontend client sets `X-Request-Id: crypto.randomUUID()` on every request. Error messages shown to the
+   user include the `requestId` from the Problem. **[test]** Vitest + MSW.
+
+### XII. REST semantics
+1. A create returns **201** with a `Location` header (path under `/api/v1`) and the new representation in the
+   body: `POST /auth/register` → `/api/v1/users/{username}`, `POST /tweets` → `/api/v1/tweets/{id}`.
+   **[test]**
+2. Every `Location` target is a `GET` operation in the contract. **[review]** of the contract diff.
+3. **204** with an empty body for `DELETE`, follow/unfollow, like/unlike and logout. **[test]** asserts
+   status and empty body.
+4. **200** with the representation for `GET` and `PATCH`.
+5. **Idempotency.** `GET`, `DELETE`, `PATCH` and the follow/like `POST`s are idempotent: calling twice leaves
+   the same state and returns the same status. **[test]** each one is called twice in its integration test.
+   `POST /tweets`, `/auth/register`, `/auth/login` and `/auth/refresh` are not idempotent, and the contract
+   says so in their descriptions. No `Idempotency-Key` in the MVP.
+6. `GET` never changes state. **[review]**, backed by `readOnly = true` (X.3).
+7. Paths are plural lowercase nouns. The only verbs are the toggle sub-resources `/follow` and `/like`.
+   **[review]** of the contract diff.
+8. A response may only use a status the contract declares for that operation. **[test]** the contract
+   validator (I).
+
+### XIII. Retry policy
+1. The frontend auto-retries only safe or idempotent calls: `GET` queries, `DELETE`, follow/unfollow,
+   like/unlike and logout. `POST /tweets`, register, login, refresh and `PATCH /users/me` are never retried
+   automatically. **[test]** unit test of the `shouldRetry` predicate.
+2. A retry happens only on a network error, 408, 502, 503 or 504. Never on another 4xx or on 500, which is a
+   bug that a retry does not fix. **[test]**
+3. At most 2 retries, with exponential backoff and jitter (300 ms × 2ⁿ, capped at 2 s). **[test]**
+4. On 401 the client refreshes once and replays the original request once. Concurrent 401s share a single
+   refresh call. If the refresh fails, the session is cleared and the user goes to `/login`. **[test]** MSW.
+   Auth code: **[review]** line by line (IV).
+5. Tests run with retries disabled (`retry: false` in the test `QueryClient`). **[review]**
+6. The backend has no retry loops in the request path and no `@Retryable`. A failed call returns its error.
+   Startup order is handled by the compose healthcheck, not by retries in code. **[ArchUnit]**
+
+### XIV. Formatting (Spotless)
+1. Backend: `spotless-maven-plugin` with `palantir-java-format` (4-space indent, as the code already uses),
+   `removeUnusedImports`, trailing whitespace trimmed and a final newline. Its `check` goal is bound to
+   `verify`, so `./mvnw verify` fails on unformatted code. Fix with `./mvnw spotless:apply`. **[CI]**
+2. Frontend: Prettier with `npm run format:check` in the CI frontend job, next to the existing ESLint step.
+   **[CI]**
+3. A root `.editorconfig` matches both formatters. **[review]**
+4. Formatting-only changes go in their own `style:` commit, never mixed with behaviour. Adopting a formatter
+   reformats the codebase in a single `style:` commit. **[review]** of the history.
 
 ## Development Workflow
 
@@ -88,7 +223,9 @@ These rules are **non-negotiable**. `/speckit-plan` must run the *Constitution C
 ## Definition of Done (per feature)
 - [ ] Contract updated and validated by integration tests
 - [ ] Every acceptance criterion has a test; tests seen red then green
-- [ ] `./mvnw verify` green (coverage ≥ 85 %, ArchUnit green) and `npm test` green
+- [ ] `./mvnw verify` green (coverage ≥ 85 %, ArchUnit green, Spotless clean) and `npm test`, `npm run lint`,
+      `npm run format:check` green
+- [ ] New endpoints: status codes per XII (201 + `Location`, 204 empty body) and `X-Request-Id` covered by tests
 - [ ] Works end to end in the UI, mobile breakpoint included
 - [ ] Runbook still works from a clean clone
 - [ ] `AI_WORKFLOW.md` entry added
@@ -98,4 +235,4 @@ This constitution supersedes any other practice or agent suggestion. An agent th
 asks; it does not work around it. Amendments are made by the engineer only, in their own commit
 (`docs(constitution): …`), bumping the version.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 1.1.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14

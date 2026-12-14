@@ -34,3 +34,20 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **A revisar por el ingeniero**: migración inicial (`V2026_12_14_1700__init_schema.sql`), `SecurityConfig`
   (allowlist pública) y la convención de lecturas entre módulos de `docs/orca-lanes.md`.
 - **La IA propuso X, lo cambié por Y**: _completar al revisar._
+
+### 2026-12-14 — Constitución v1.1.0 (reglas verificables)
+- **Delegado**: redactar reglas de diseño (SOLID aplicado), errores, logging con correlation id, REST, retry y
+  formato, cada una con su mecanismo de verificación ([ArchUnit], [test], [CI], [review]); proponer los cambios
+  al contrato (`Location`, `X-Request-Id`, `GET /tweets/{id}`) en un commit aparte.
+- **La IA propuso X, lo cambié por Y porque…**: para la regla X.1 (inversión de dependencias) la IA propuso que
+  los repositorios fueran interfaces planas (puertos) en `domain`, implementadas por Spring Data en
+  `infrastructure`. Lo cambié por repositorios Spring Data en `infrastructure`, usados directamente por los
+  servicios de `application`, porque `ArchitectureTest` ya exige que todo `Repository` viva en
+  `infrastructure`. Además, en un MVP de 72 h, una capa de puertos por cada repositorio duplica interfaces sin
+  beneficio: la interfaz de Spring Data ya es la abstracción, y los tests de integración corren contra
+  PostgreSQL real con Testcontainers, no contra fakes del puerto. La regla quedó como "dirección de
+  dependencias": `domain` no depende de nadie, y el acceso a datos crudo (`EntityManager`, `JdbcTemplate`)
+  vive solo en `infrastructure`.
+- **Otro ajuste**: la IA marcó `Problem.requestId` como obligatorio en el contrato antes de que existiera el
+  filtro que lo genera. El validador de contrato hizo fallar `SmokeIT`, así que quedó opcional hasta el commit
+  que agrega `RequestIdFilter`. Cada commit sigue compilando y pasando los tests.
