@@ -16,7 +16,7 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "TSInterfaceDeclaration[id.name=/^(Tweet|User|UserProfile|UserSummary|AuthResponse)$/]",
+          selector: 'TSInterfaceDeclaration[id.name=/^(Tweet|User|UserProfile|UserSummary|AuthResponse)$/]',
           message: 'Use the generated types from src/api/types.ts (npm run gen:api).',
         },
       ],
