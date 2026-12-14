@@ -1,0 +1,9 @@
+**/node_modules
+**/target
+**/dist
+**/coverage
+.git
+.specify
+.claude
+specs
+docs
