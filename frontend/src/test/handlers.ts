@@ -1,0 +1,20 @@
+import { http, HttpResponse } from 'msw'
+import type { UserProfile } from '../api/types'
+
+export const API = 'http://localhost/api/v1'
+
+/** Fixtures are typed with the generated contract types, so they break when the contract changes. */
+export const aUser = (overrides: Partial<UserProfile> = {}): UserProfile => ({
+  id: '00000000-0000-0000-0000-000000000001',
+  username: 'mauro',
+  displayName: 'Mauro Tapia',
+  bio: '',
+  createdAt: '2026-12-14T17:00:00Z',
+  followersCount: 0,
+  followingCount: 0,
+  tweetsCount: 0,
+  followedByMe: false,
+  ...overrides,
+})
+
+export const handlers = [http.get(`${API}/users/me`, () => HttpResponse.json(aUser()))]
