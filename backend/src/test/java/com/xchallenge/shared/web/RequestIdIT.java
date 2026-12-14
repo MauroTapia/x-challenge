@@ -3,6 +3,7 @@ package com.xchallenge.shared.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.xchallenge.support.IntegrationTest;
@@ -27,6 +28,13 @@ class RequestIdIT extends IntegrationTest {
         mockMvc.perform(get("/api/v1/timeline").header(RequestId.HEADER, "it-unauthorized-1"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(RequestId.HEADER, "it-unauthorized-1"));
+    }
+
+    @Test
+    void should_put_the_same_request_id_in_the_401_problem_body() throws Exception {
+        mockMvc.perform(get("/api/v1/timeline").header(RequestId.HEADER, "it-problem-body-1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.requestId").value("it-problem-body-1"));
     }
 
     @Test

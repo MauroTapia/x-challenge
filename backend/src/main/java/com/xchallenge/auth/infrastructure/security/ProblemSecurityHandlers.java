@@ -1,6 +1,7 @@
 package com.xchallenge.auth.infrastructure.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xchallenge.shared.web.RequestId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -40,6 +41,10 @@ public class ProblemSecurityHandlers implements AuthenticationEntryPoint, Access
     private void write(HttpServletResponse response, HttpStatus status, String detail) throws IOException {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(status.getReasonPhrase());
+        String requestId = RequestId.current();
+        if (requestId != null) {
+            problem.setProperty("requestId", requestId); // constitution V.5
+        }
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), problem);
