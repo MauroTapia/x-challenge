@@ -10,8 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class CursorPageTest {
 
-    record Row(Instant createdAt, UUID id) {
-    }
+    record Row(Instant createdAt, UUID id) {}
 
     private static List<Row> rows(int count) {
         Instant base = Instant.parse("2026-12-14T00:00:00Z");
@@ -26,7 +25,10 @@ class CursorPageTest {
 
         CursorPage<UUID> page = CursorPage.of(fetched, 3, r -> new Cursor(r.createdAt(), r.id()), Row::id);
 
-        assertThat(page.items()).hasSize(3).containsExactly(fetched.get(0).id(), fetched.get(1).id(), fetched.get(2).id());
+        assertThat(page.items())
+                .hasSize(3)
+                .containsExactly(
+                        fetched.get(0).id(), fetched.get(1).id(), fetched.get(2).id());
         Row last = fetched.get(2);
         assertThat(CursorCodec.decode(page.nextCursor())).contains(new Cursor(last.createdAt(), last.id()));
     }

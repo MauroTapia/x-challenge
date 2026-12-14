@@ -21,12 +21,10 @@ class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-    record Body(@NotBlank String content, @Size(max = 3) String bio) {
-    }
+    record Body(@NotBlank String content, @Size(max = 3) String bio) {}
 
     @SuppressWarnings("unused")
-    void endpoint(Body body) {
-    }
+    void endpoint(Body body) {}
 
     @Test
     void should_map_body_validation_errors_to_400_with_sorted_field_errors() throws Exception {
@@ -39,9 +37,12 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.getTitle()).isEqualTo("Bad Request");
-        assertThat(problem.getProperties()).containsEntry("errors", List.of(
-                new FieldError("bio", "size must be between 0 and 3"),
-                new FieldError("content", "must not be blank")));
+        assertThat(problem.getProperties())
+                .containsEntry(
+                        "errors",
+                        List.of(
+                                new FieldError("bio", "size must be between 0 and 3"),
+                                new FieldError("content", "must not be blank")));
     }
 
     @Test
@@ -60,8 +61,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void should_map_unreadable_body_to_400_without_echoing_parser_details() {
-        var ex = new HttpMessageNotReadableException("JSON parse error at line 1",
-                new MockHttpInputMessage(new byte[0]));
+        var ex = new HttpMessageNotReadableException(
+                "JSON parse error at line 1", new MockHttpInputMessage(new byte[0]));
 
         ProblemDetail problem = handler.handleMalformedRequest(ex);
 

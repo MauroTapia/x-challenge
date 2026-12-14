@@ -42,9 +42,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class
+        HttpMessageNotReadableException.class,
+        MissingServletRequestParameterException.class,
+        MethodArgumentTypeMismatchException.class
     })
     ProblemDetail handleMalformedRequest(Exception ex) {
         return problem(HttpStatus.BAD_REQUEST, "Malformed request");

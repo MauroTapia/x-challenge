@@ -24,14 +24,16 @@ public class ProblemSecurityHandlers implements AuthenticationEntryPoint, Access
     }
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException authException) throws IOException {
+    public void commence(
+            HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
+            throws IOException {
         write(response, HttpStatus.UNAUTHORIZED, "Authentication required");
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException {
+    public void handle(
+            HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
+            throws IOException {
         write(response, HttpStatus.FORBIDDEN, "Access denied");
     }
 

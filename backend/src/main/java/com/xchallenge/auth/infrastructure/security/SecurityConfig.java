@@ -32,22 +32,29 @@ public class SecurityConfig {
         return http
                 // Bearer tokens are not sent automatically by browsers; the refresh cookie is SameSite=Strict.
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(cors -> { })
+                .cors(cors -> {})
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e
-                        .authenticationEntryPoint(problemHandlers)
-                        .accessDeniedHandler(problemHandlers))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST,
-                                API + "/auth/register", API + "/auth/login", API + "/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.GET, API + "/users/me").authenticated()
-                        .requestMatchers(HttpMethod.GET, API + "/users", API + "/users/**").permitAll()
-                        .requestMatchers("/actuator/health", "/openapi.yaml", "/swagger-ui.html", "/swagger-ui/**",
-                                "/v3/api-docs/**").permitAll()
-                        .anyRequest().authenticated())
+                .exceptionHandling(
+                        e -> e.authenticationEntryPoint(problemHandlers).accessDeniedHandler(problemHandlers))
+                .authorizeHttpRequests(auth -> auth.requestMatchers(
+                                HttpMethod.POST, API + "/auth/register", API + "/auth/login", API + "/auth/refresh")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, API + "/users/me")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.GET, API + "/users", API + "/users/**")
+                        .permitAll()
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/openapi.yaml",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs/**")
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
                 .build();
     }
 
@@ -57,8 +64,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
+    CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
