@@ -51,3 +51,24 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Otro ajuste**: la IA marcó `Problem.requestId` como obligatorio en el contrato antes de que existiera el
   filtro que lo genera. El validador de contrato hizo fallar `SmokeIT`, así que quedó opcional hasta el commit
   que agrega `RequestIdFilter`. Cada commit sigue compilando y pasando los tests.
+
+### 2026-12-14 — Enforcement de la constitución v1.1.0
+- **Delegado**: implementar el chequeo automático de las reglas nuevas, en commits separados y corriendo
+  `./mvnw verify` y `npm test` después de cada uno: reglas ArchUnit (V.2, X.1–X.5, XIII.6), regla ESLint
+  (X.7), Spotless y Prettier (cada uno con su commit `style:` de reformateo aparte), `RequestIdFilter`
+  (XI.1, XI.2, V.5) con `requestId` obligatorio en el contrato, y la política `shouldRetry` (XIII).
+- **Cómo se verificó que las reglas sirven**: antes de commitear las reglas ArchUnit se plantaron clases que
+  las violaban; fallaron 11 de 11 (la de librerías de retry no se puede probar en rojo porque spring-retry no
+  está en el classpath). Lo mismo con ESLint (4 de 4) y con `format:check`.
+- **Errores de la IA que atraparon las herramientas**:
+  - `retryDelay(failureCount, random = Math.random)`: TanStack Query llama `retryDelay(failureCount, error)`,
+    así que el error habría entrado como fuente de jitter. Lo detectó `tsc`. Se separó en `backoffDelay(n,
+    random)`, que se testea de forma determinística, y `retryDelay(n)`.
+  - Un `@ValueSource` con `"x".repeat(65)`, que Java no acepta como valor de anotación: lo frenó el compilador
+    antes de llegar a los tests.
+- **Fuera de lane, en commits propios**: `fix(auth)` agrega `requestId` a los 401/403 de
+  `ProblemSecurityHandlers` (4 líneas, sin tocar tokens ni autorización). El reformateo de Spotless también
+  tocó `SecurityConfig` y `ProblemSecurityHandlers`, solo en el formato.
+- **Pendiente**: XI.3 (access log), XI.5 (test de que no se loguean secretos, cuando exista login), XI.7
+  (`X-Request-Id` desde el front) y XIII.4 (refresh único ante 401 y reintento de la request). Este último es
+  código de auth: lo implementa la lane de auth y se revisa línea por línea.
