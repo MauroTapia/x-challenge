@@ -1,0 +1,481 @@
+openapi: 3.0.3
+info:
+  title: x-challenge API
+  version: 1.0.0
+  description: |
+    Twitter clone MVP. Source of truth for the HTTP API (constitution, rule I).
+    - All errors are RFC 7807 Problem Details (`application/problem+json`).
+    - Lists use cursor pagination: `?cursor=<opaque>&limit=<1..50>`; responses carry `nextCursor` (null on the last page).
+    - Access token: `Authorization: Bearer <jwt>` (15 min). Refresh token: httpOnly cookie `refresh_token`, rotated on use.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: users
+  - name: tweets
+  - name: social
+  - name: timeline
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Create an account and open a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created; refresh cookie set
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Exchange credentials for an access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Logged in; refresh cookie set
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: Rotate the refresh token and issue a new access token
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: New access token; refresh cookie rotated
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the refresh token and clear the cookie
+      responses:
+        '204':
+          description: Logged out
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getMe
+      responses:
+        '200':
+          description: Own profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [users]
+      operationId: updateMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users:
+    get:
+      tags: [users]
+      operationId: searchUsers
+      summary: Search users by display name or username (case-insensitive, contains)
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 50 }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Matching users
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /users/{username}:
+    get:
+      tags: [users]
+      operationId: getUser
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+      responses:
+        '200':
+          description: Public profile with counters
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserProfile' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{username}/tweets:
+    get:
+      tags: [tweets]
+      operationId: getUserTweets
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The user's tweets, newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TweetPage' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{username}/followers:
+    get:
+      tags: [social]
+      operationId: getFollowers
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Users following {username}, most recent follow first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{username}/following:
+    get:
+      tags: [social]
+      operationId: getFollowing
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Username'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Users {username} follows, most recent follow first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /users/{username}/follow:
+    parameters:
+      - $ref: '#/components/parameters/Username'
+    post:
+      tags: [social]
+      operationId: follow
+      summary: Follow a user (idempotent)
+      responses:
+        '204': { description: Following }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [social]
+      operationId: unfollow
+      summary: Unfollow a user (idempotent)
+      responses:
+        '204': { description: Not following }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tweets:
+    post:
+      tags: [tweets]
+      operationId: createTweet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTweetRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tweet' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /tweets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TweetId'
+    delete:
+      tags: [tweets]
+      operationId: deleteTweet
+      summary: Soft-delete one of your own tweets
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tweets/{id}/like:
+    parameters:
+      - $ref: '#/components/parameters/TweetId'
+    post:
+      tags: [social]
+      operationId: like
+      summary: Like a tweet (idempotent)
+      responses:
+        '204': { description: Liked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [social]
+      operationId: unlike
+      summary: Remove a like (idempotent)
+      responses:
+        '204': { description: Not liked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /timeline:
+    get:
+      tags: [timeline]
+      operationId: getTimeline
+      summary: Home timeline — tweets from followed users and yourself, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of the timeline
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TweetPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+
+  headers:
+    RefreshCookie:
+      description: '`refresh_token=<opaque>; HttpOnly; SameSite=Strict; Path=/api/v1/auth`'
+      schema: { type: string }
+
+  parameters:
+    Username:
+      name: username
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Username' }
+    TweetId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from a previous page's `nextCursor`
+      schema: { type: string, maxLength: 200 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    ValidationError:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Missing, expired or invalid credentials
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Authenticated but not allowed on this resource
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Unique constraint violated (username or email taken)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Username:
+      type: string
+      minLength: 3
+      maxLength: 15
+      pattern: '^[A-Za-z0-9_]+$'
+
+    RegisterRequest:
+      type: object
+      required: [email, password, username, displayName]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        username: { $ref: '#/components/schemas/Username' }
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1 }
+
+    AuthResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, user]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresIn: { type: integer, description: Seconds until the access token expires, example: 900 }
+        user: { $ref: '#/components/schemas/UserProfile' }
+
+    UserSummary:
+      type: object
+      required: [id, username, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        username: { $ref: '#/components/schemas/Username' }
+        displayName: { type: string }
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/UserSummary'
+        - type: object
+          required: [bio, createdAt, followersCount, followingCount, tweetsCount, followedByMe]
+          properties:
+            bio: { type: string, maxLength: 160 }
+            createdAt: { type: string, format: date-time }
+            followersCount: { type: integer, minimum: 0 }
+            followingCount: { type: integer, minimum: 0 }
+            tweetsCount: { type: integer, minimum: 0 }
+            followedByMe:
+              type: boolean
+              description: false when anonymous or when the profile is your own
+
+    UpdateProfileRequest:
+      type: object
+      minProperties: 1
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+        bio: { type: string, maxLength: 160 }
+
+    CreateTweetRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 280
+          description: Trimmed server-side; blank content is rejected
+
+    Tweet:
+      type: object
+      required: [id, author, content, createdAt, likeCount, likedByMe]
+      properties:
+        id: { type: string, format: uuid }
+        author: { $ref: '#/components/schemas/UserSummary' }
+        content: { type: string, maxLength: 280 }
+        createdAt: { type: string, format: date-time }
+        likeCount: { type: integer, minimum: 0 }
+        likedByMe: { type: boolean }
+
+    TweetPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Tweet' }
+        nextCursor: { type: string, nullable: true }
+
+    UserPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/UserSummary' }
+        nextCursor: { type: string, nullable: true }
+
+    Problem:
+      type: object
+      description: RFC 7807 Problem Details
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: 'about:blank' }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
