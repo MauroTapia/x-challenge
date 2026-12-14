@@ -24,6 +24,8 @@
         <archunit.version>1.4.1</archunit.version>
         <swagger-validator.version>2.44.1</swagger-validator.version>
         <jacoco.version>0.8.13</jacoco.version>
+        <!-- 1.21.3 (Boot 3.5.7 default) cannot talk to Docker Engine 29 on GitHub runners -->
+        <testcontainers.version>1.21.4</testcontainers.version>
         <!-- Golden rule II: build fails below 85 % line coverage -->
         <coverage.minimum>0.85</coverage.minimum>
     </properties>
