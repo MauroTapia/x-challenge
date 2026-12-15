@@ -48,6 +48,10 @@ Archivos compartidos y cómo se cambian:
   `feat(api): …`, se mergea primero a `main` y las demás lanes rebasean.
 - **Migraciones**: el esquema inicial ya está. Una migración nueva lleva versión con timestamp
   (`V2026_12_15_1030__…`) para que dos worktrees nunca choquen.
+- **Login y registro en `frontend-shell`**: el `next` de `/login?next=…` se valida siempre con `safeNext`
+  (`frontend/src/api/session/safeNext.ts`, de la lane 001-auth) antes de navegar; nunca se navega a un `next`
+  crudo (open redirect, decisión Q17 de 001-auth). La sesión se inicia con `session.accept(response)` y se lee con
+  `useAuth()` de `src/auth`.
 - **Lecturas entre módulos**: las escrituras pasan por el servicio del módulo dueño. Los contadores del perfil
   (tweets, seguidores, seguidos) se leen con una query de solo lectura en `users/infrastructure` para no crear un
   ciclo `users ↔ social`. *Decisión a validar con `/grill-me` en la spec de 002.*
