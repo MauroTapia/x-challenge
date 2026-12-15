@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -117,6 +118,19 @@ class UserAccountServiceTest {
     @Test
     void should_find_no_credentials_for_an_unknown_email() {
         assertThat(service.findCredentialsByEmail("nobody@example.com")).isEmpty();
+    }
+
+    @Test
+    void should_find_an_account_by_id() {
+        User ada = User.register("Ada_L", "ada@example.com", "$2a$10$hash", "Ada", NOW);
+        UUID id = UUID.randomUUID();
+        when(users.findById(id)).thenReturn(Optional.of(ada));
+
+        assertThat(service.findAccount(id)).get().satisfies(account -> {
+            assertThat(account.username()).isEqualTo("Ada_L");
+            assertThat(account.displayName()).isEqualTo("Ada");
+        });
+        assertThat(service.findAccount(UUID.randomUUID())).isEmpty();
     }
 
     private static DataIntegrityViolationException uniqueViolation(String constraint) {

@@ -1,19 +1,24 @@
 package com.xchallenge.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.xchallenge.auth.infrastructure.security.JwtService;
+import com.xchallenge.shared.error.UnauthorizedException;
 import com.xchallenge.users.application.UserAccount;
 import com.xchallenge.users.application.UserAccountService;
+import com.xchallenge.users.application.UserCredentials;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,5 +69,47 @@ class AuthServiceTest {
         assertThat(result.toString())
                 .doesNotContain("eyJ-secret-access", "secret-refresh-value")
                 .contains("Ada_L");
+    }
+
+    @Test
+    void should_sign_in_with_the_right_password(CapturedOutput output) {
+        when(accounts.findCredentialsByEmail("ada@example.com"))
+                .thenReturn(Optional.of(new UserCredentials(ADA.id(), encoder.encode("correct horse"))));
+        when(accounts.findAccount(ADA.id())).thenReturn(Optional.of(ADA));
+        when(refreshTokens.issue(ADA.id())).thenReturn("raw-refresh-token");
+
+        AuthResult result = service.login("ada@example.com", "correct horse");
+
+        assertThat(result.user()).isEqualTo(ADA);
+        assertThat(result.refreshToken()).isEqualTo("raw-refresh-token");
+        assertThat(jwt.verify(result.accessToken())).contains(ADA.id());
+        assertThat(output).contains("login succeeded userId=" + ADA.id());
+        assertThat(output).doesNotContain("ada@example.com", "correct horse");
+    }
+
+    @Test
+    void should_reject_a_wrong_password_without_opening_a_session(CapturedOutput output) {
+        when(accounts.findCredentialsByEmail("ada@example.com"))
+                .thenReturn(Optional.of(new UserCredentials(ADA.id(), encoder.encode("correct horse"))));
+
+        assertThatThrownBy(() -> service.login("ada@example.com", "wrong password"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid email or password");
+        verify(refreshTokens, never()).issue(ADA.id());
+        assertThat(output).contains("login failed").doesNotContain(ADA.id().toString(), "ada@example.com");
+    }
+
+    @Test
+    void should_reject_an_unknown_email_with_the_same_message_after_checking_a_dummy_hash(CapturedOutput output) {
+        PasswordEncoder countingEncoder = mock(PasswordEncoder.class);
+        when(countingEncoder.encode(anyString())).thenReturn("$2a$04$dummy");
+        AuthService withCountingEncoder = new AuthService(accounts, countingEncoder, refreshTokens, jwt);
+        when(accounts.findCredentialsByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> withCountingEncoder.login("nobody@example.com", "whatever"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid email or password");
+        verify(countingEncoder).matches("whatever", "$2a$04$dummy"); // same BCrypt cost as a real check (Q5, R8)
+        assertThat(output).contains("login failed").doesNotContain("nobody@example.com");
     }
 }

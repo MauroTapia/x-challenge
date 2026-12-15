@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -55,7 +56,7 @@ public class UserAccountService {
         try {
             User user = users.saveAndFlush(
                     User.register(username, normalizedEmail, passwordHash, displayName, clock.instant()));
-            return new UserAccount(user.getId(), user.getUsername(), user.getDisplayName());
+            return toAccount(user);
         } catch (DataIntegrityViolationException e) {
             throw conflictFor(e).orElseThrow(() -> e);
         }
@@ -65,6 +66,15 @@ public class UserAccountService {
     public Optional<UserCredentials> findCredentialsByEmail(String email) {
         return users.findByEmailIgnoreCase(User.normalizeEmail(email))
                 .map(user -> new UserCredentials(user.getId(), user.getPasswordHash()));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<UserAccount> findAccount(UUID id) {
+        return users.findById(id).map(UserAccountService::toAccount);
+    }
+
+    private static UserAccount toAccount(User user) {
+        return new UserAccount(user.getId(), user.getUsername(), user.getDisplayName());
     }
 
     /** The conflict for a violated unique index on email or username; empty for any other violation. */
