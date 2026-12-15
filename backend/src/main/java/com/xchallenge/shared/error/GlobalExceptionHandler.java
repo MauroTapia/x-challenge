@@ -73,7 +73,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
     ProblemDetail handleConflict(ConflictException ex) {
-        return problem(HttpStatus.CONFLICT, ex.getMessage());
+        ProblemDetail problem = problem(HttpStatus.CONFLICT, ex.getMessage());
+        if (!ex.errors().isEmpty()) {
+            problem.setProperty("errors", ex.errors());
+        }
+        return problem;
     }
 
     @ExceptionHandler(Exception.class)

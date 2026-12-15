@@ -97,6 +97,28 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void should_list_the_clashing_fields_in_a_409_when_the_conflict_names_them() {
+        var errors = List.of(new FieldError("email", "already taken"), new FieldError("username", "already taken"));
+
+        ProblemDetail problem =
+                handler.handleConflict(new ConflictException("Email or username already taken", errors));
+
+        assertProblem(problem, HttpStatus.CONFLICT, "Email or username already taken");
+        assertThat(problem.getProperties()).containsEntry("errors", errors);
+    }
+
+    @Test
+    void should_leave_errors_out_of_a_409_when_the_conflict_names_no_field() {
+        ProblemDetail problem = handler.handleConflict(new ConflictException("Username taken"));
+
+        // ProblemDetail has no properties map at all until one is set
+        assertThat(problem.getProperties())
+                .satisfiesAnyOf(
+                        properties -> assertThat(properties).isNull(),
+                        properties -> assertThat(properties).doesNotContainKey("errors"));
+    }
+
+    @Test
     void should_map_unauthorized_to_401_with_its_detail_and_the_request_id() {
         MDC.put(RequestId.MDC_KEY, "handler-test-401x");
         try {

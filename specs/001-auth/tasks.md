@@ -53,7 +53,7 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 ### Shared touches (separate commits, outside the lane)
 
 - [X] T011 [P] `BE/shared/config/ClockConfig.java` exposing a UTC `Clock` bean (X.4) + `BT/shared/config/ClockConfigTest.java`
-- [ ] T012 [P] Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (409 with `errors[]` when present, without when absent), then `ConflictException(String, List<FieldError>)` in `BE/shared/error/ConflictException.java` and the 409 branch in `BE/shared/error/GlobalExceptionHandler.java` (research.md R2)
+- [X] T012 [P] Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (409 with `errors[]` when present, without when absent), then `ConflictException(String, List<FieldError>)` in `BE/shared/error/ConflictException.java` and the 409 branch in `BE/shared/error/GlobalExceptionHandler.java` (research.md R2)
 - [X] T013 Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (an `UnauthorizedException` becomes a 401 Problem with `detail` and `requestId`), then `BE/shared/error/UnauthorizedException.java` and its branch in `BE/shared/error/GlobalExceptionHandler.java` (constitution V.3); own commit. Lands on `main` with the specs, before the implementation worktree opens
 - [ ] T014 [P] `BE/shared/web/Viewer.java` record (`Optional<UUID> userId`, `anonymous()`, `isAnonymous()`) + `BT/shared/web/ViewerTest.java`
 
