@@ -112,4 +112,35 @@ class AuthServiceTest {
         verify(countingEncoder).matches("whatever", "$2a$04$dummy"); // same BCrypt cost as a real check (Q5, R8)
         assertThat(output).contains("login failed").doesNotContain("nobody@example.com");
     }
+
+    @Test
+    void should_renew_the_session_when_the_token_rotates() {
+        when(refreshTokens.rotate("old-refresh")).thenReturn(new RotationResult.Rotated(ADA.id(), "new-refresh"));
+        when(accounts.findAccount(ADA.id())).thenReturn(Optional.of(ADA));
+
+        Optional<AuthResult> result = service.refresh("old-refresh");
+
+        assertThat(result).get().satisfies(renewed -> {
+            assertThat(renewed.refreshToken()).isEqualTo("new-refresh");
+            assertThat(renewed.user()).isEqualTo(ADA);
+            assertThat(jwt.verify(renewed.accessToken())).contains(ADA.id());
+        });
+    }
+
+    @Test
+    void should_renew_nothing_when_the_token_is_rejected() {
+        when(refreshTokens.rotate("bad")).thenReturn(new RotationResult.Rejected(RotationResult.Reason.UNKNOWN));
+
+        assertThat(service.refresh("bad")).isEmpty();
+    }
+
+    @Test
+    void should_not_open_its_own_transaction_on_refresh() throws Exception {
+        // research R5: a reuse revocation must commit even though the call ends in 401, so the rejection
+        // is turned into an exception only after RefreshTokenService.rotate's transaction has committed.
+        assertThat(AuthService.class
+                        .getMethod("refresh", String.class)
+                        .isAnnotationPresent(org.springframework.transaction.annotation.Transactional.class))
+                .isFalse();
+    }
 }

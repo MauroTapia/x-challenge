@@ -132,17 +132,17 @@ the access token, fire 3 requests at once → 1 refresh, 3 successes.
 
 ### Tests
 
-- [ ] T041 [P] [US3] `BT/auth/AuthRefreshIT.java` (happy path + no-side-effect cases): valid cookie → 200, new cookie, old token `ROTATED`, same family, new data-model.md `RefreshToken.expiresAt` = now + 7 d (sliding, Q9); unknown token → 401; expired token → 401 and not rotated (Q14)
+- [X] T041 [P] [US3] `BT/auth/AuthRefreshIT.java` (happy path + no-side-effect cases): valid cookie → 200, new cookie, old token `ROTATED`, same family, new data-model.md `RefreshToken.expiresAt` = now + 7 d (sliding, Q9); unknown token → 401; expired token → 401 and not rotated (Q14)
 - [X] T042 [P] [US3] `FE/api/session/safeNext.test.ts`: `/home` ok; `//evil.example`, `https://evil.example`, `/\\evil`, empty → `/` (Q17)
 - [ ] T043 [P] [US3] `FE/api/session/refreshCoordinator.test.ts`: three concurrent 401s → one `/auth/refresh`, three replays, each once; replay 401 → no second refresh, session cleared; refresh 401 → session cleared + redirect to `/login?next=…`; refresh network error or 503 → session kept, original error surfaced with `requestId`, no redirect (Q16, Q17); requests without bearer or to `/auth/*` are not intercepted
 - [ ] T044 [P] [US3] `FE/api/session/twoTabs.test.ts`: fake `LockManager` shared by two coordinator instances + MSW handler with server-side rotation state that fails on reuse → refreshes never overlap, both succeed, zero reuse (Q1)
-- [ ] T064 [US2] Finish `BT/auth/AuthLogoutIT.java` once T047 exists (pending from Phase 4, engineer's call): refresh with the logged-out cookie → 401; after a second login, logging out the first session leaves the second one refreshing (Q9). Until then the test checks those states in the database
+- [X] T064 [US2] Finish `BT/auth/AuthLogoutIT.java` once T047 exists (pending from Phase 4, engineer's call): refresh with the logged-out cookie → 401; after a second login, logging out the first session leaves the second one refreshing (Q9). Until then the test checks those states in the database
 - [ ] T045 [P] [US3] `FE/auth/AuthProvider.test.tsx`: on mount status `loading` and `ProtectedRoute` shows a loader; refresh 200 → `authenticated`; 401 → `anonymous` and redirect to `/login` (Q13)
 
 ### Implementation
 
 - [X] T046 [US3] 🔍 `RefreshTokenService.rotate(raw)` returning `RotationResult` (`BE/auth/application/RotationResult.java`): conditional update; on 1 row issue the successor in the same family; on 0 rows classify missing/expired → `Rejected` (research.md R5; reuse branch in T052)
-- [ ] T047 [US3] `AuthController` `POST /auth/refresh`: on `Rotated` 200 + new cookie; on `Rejected` throw `UnauthorizedException` (`shared/error`) **after** the service call returns (research.md R5)
+- [X] T047 [US3] `AuthController` `POST /auth/refresh`: on `Rotated` 200 + new cookie; on `Rejected` throw `UnauthorizedException` (`shared/error`) **after** the service call returns (research.md R5)
 - [X] T048 [US3] `FE/api/session/safeNext.ts`
 - [ ] T049 [US3] `FE/api/session/refreshCoordinator.ts` (`refreshOnce()` inside `withAuthLock`) and the 401 handling with clone-and-replay in `FE/api/client.ts` (research.md R12)
 - [ ] T050 [US3] `FE/auth/AuthProvider.tsx` + `FE/auth/useAuth.ts`; `FE/auth/ProtectedRoute.tsx` with loader; wire in `FE/App.tsx` and `FE/main.tsx` (replaces the `isAuthenticated` prop); handle the logout broadcast from T040; update `FE/App.test.tsx` and `FE/auth/ProtectedRoute.test.tsx`, which use that prop, to render through `AuthProvider`

@@ -55,6 +55,14 @@ final class AuthApi {
         return mockMvc.perform(request);
     }
 
+    ResultActions refresh(String refreshToken) throws Exception {
+        var request = post("/api/v1/auth/refresh");
+        if (refreshToken != null) {
+            request.cookie(new Cookie("refresh_token", refreshToken));
+        }
+        return mockMvc.perform(request);
+    }
+
     Session session(MvcResult result) throws Exception {
         if (result.getResponse().getStatus() >= 300) {
             throw new IllegalStateException(

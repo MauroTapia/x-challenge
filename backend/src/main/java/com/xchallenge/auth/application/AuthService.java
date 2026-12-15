@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Register and login use cases. Password hashing happens here and only here (constitution IV); the
+ * Register, login and refresh use cases. Password hashing happens here and only here (constitution IV); the
  * users module receives the hash. Logs business events by user id only, never email, password or tokens (Q21).
  */
 @Service
@@ -78,6 +78,24 @@ public class AuthService {
         AuthResult result = openSession(account);
         log.info("login succeeded userId={}", userId);
         return result;
+    }
+
+    /**
+     * Renews the session of a refresh token: a new access token and the rotated refresh token, or empty if the
+     * token was missing, unknown, expired or revoked.
+     *
+     * <p>Not {@code @Transactional} on purpose (research R5): {@link RefreshTokenService#rotate} commits on its
+     * own, so a revocation it makes while rejecting survives the 401 the caller answers.
+     */
+    public Optional<AuthResult> refresh(String refreshToken) {
+        if (!(refreshTokens.rotate(refreshToken) instanceof RotationResult.Rotated rotated)) {
+            return Optional.empty();
+        }
+        UserAccount account = accounts.findAccount(rotated.userId())
+                .orElseThrow(() -> new IllegalStateException("refresh token without account: " + rotated.userId()));
+        AccessToken accessToken = jwtService.issue(account.id());
+        return Optional.of(
+                new AuthResult(accessToken.value(), accessToken.expiresInSeconds(), rotated.refreshToken(), account));
     }
 
     private AuthResult openSession(UserAccount account) {

@@ -46,6 +46,7 @@ class AuthLogoutIT extends IntegrationTest {
         expectLoggedOut(auth.logout(ada.refreshToken()));
 
         assertThat(reasonsOf(ada.refreshToken())).containsExactly("LOGOUT");
+        auth.refresh(ada.refreshToken()).andExpect(status().isUnauthorized()).andExpect(contract.matches());
     }
 
     @Test
@@ -84,6 +85,8 @@ class AuthLogoutIT extends IntegrationTest {
 
         assertThat(reasonsOf(ada.refreshToken())).containsExactly("LOGOUT");
         assertThat(reasonsOf(otherDevice.refreshToken())).containsOnlyNulls();
+        auth.refresh(ada.refreshToken()).andExpect(status().isUnauthorized());
+        auth.refresh(otherDevice.refreshToken()).andExpect(status().isOk()).andExpect(contract.matches());
     }
 
     private void expectLoggedOut(ResultActions result) throws Exception {
