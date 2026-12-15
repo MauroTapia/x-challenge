@@ -11,6 +11,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -19,7 +20,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * Stateless API security. Everything requires authentication except the public allowlist below
  * (constitution, rule IV). Owned by the auth lane: other lanes request changes, they do not edit it in passing.
  *
- * <p>TODO(auth lane): register the JWT authentication filter before {@code UsernamePasswordAuthenticationFilter}.
+ * <p>{@link JwtAuthenticationFilter} runs before {@code UsernamePasswordAuthenticationFilter}: it makes every
+ * request anonymous, a user, or a 401, public routes included (research R6, Q3).
  */
 @Configuration
 public class SecurityConfig {
@@ -27,8 +29,8 @@ public class SecurityConfig {
     private static final String API = "/api/v1";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemSecurityHandlers problemHandlers)
-            throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, ProblemSecurityHandlers problemHandlers, JwtService jwtService) throws Exception {
         return http
                 // Bearer tokens are not sent automatically by browsers; the refresh cookie is SameSite=Strict.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -63,6 +65,9 @@ public class SecurityConfig {
                         .permitAll()
                         .anyRequest()
                         .authenticated())
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtService, problemHandlers),
+                        UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
