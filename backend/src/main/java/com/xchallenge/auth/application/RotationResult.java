@@ -26,7 +26,9 @@ public sealed interface RotationResult {
         UNKNOWN,
         /** Stored, never revoked, past {@code expires_at}. */
         EXPIRED,
-        /** Stored and already revoked ({@code ROTATED}, {@code LOGOUT} or {@code REUSE}). */
-        REVOKED
+        /** Revoked by logout or by an earlier reuse ({@code LOGOUT}, {@code REUSE}): refused silently. */
+        REVOKED,
+        /** Already {@code ROTATED}: presented again, so it was stolen or replayed; its family is revoked (Q1). */
+        REUSED
     }
 }

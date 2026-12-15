@@ -158,11 +158,11 @@ the access token, fire 3 requests at once → 1 refresh, 3 successes.
 
 ### Tests
 
-- [ ] T051 [P] [US4] `BT/auth/AuthRefreshReuseIT.java` (with `OutputCaptureExtension`): presenting a `ROTATED` token → 401, every family token `REUSE`, exactly one WARN `refresh token reuse detected userId=… familyId=…` without the token; presenting a `LOGOUT` or `REUSE` token → 401 and no WARN (Q23); two concurrent refreshes with the same token → exactly one 200 (Q14)
+- [X] T051 [P] [US4] `BT/auth/AuthRefreshReuseIT.java` (with `OutputCaptureExtension`): presenting a `ROTATED` token → 401, every family token `REUSE`, exactly one WARN `refresh token reuse detected userId=… familyId=…` without the token; presenting a `LOGOUT` or `REUSE` token → 401 and no WARN (Q23); two concurrent refreshes with the same token → exactly one 200 (Q14)
 
 ### Implementation
 
-- [ ] T052 [US4] 🔍 Reuse branch in `RefreshTokenService.rotate`: `ROTATED` → family-revoke with `REUSE` + WARN, committed before the 401 (research.md R5); `LOGOUT`/`REUSE` → `Rejected` with no log above DEBUG
+- [X] T052 [US4] 🔍 Reuse branch in `RefreshTokenService.rotate`: `ROTATED` → family-revoke with `REUSE` + WARN, committed before the 401 (research.md R5); `LOGOUT`/`REUSE` → `Rejected` with no log above DEBUG
 
 **Checkpoint**: refresh behaviour matches the table in data-model.md.
 

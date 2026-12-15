@@ -48,7 +48,9 @@ public class RefreshTokenService {
      *   <li>a conditional update marks the token {@code ROTATED} only if it is active and not expired; its row lock
      *       makes exactly one of two concurrent presentations win (Q14);
      *   <li>if it won, a successor is stored in the same family with a fresh {@code expires_at} (sliding, Q9);
-     *   <li>if not, the token is read back to say why: unknown, expired (never rotated, Q14) or already revoked.
+     *   <li>if not, the token is read back to say why: unknown, expired (never rotated, Q14), revoked by logout or
+     *       reuse (silent, Q23), or {@code ROTATED}: reuse, which revokes every active token of its family with
+     *       {@code REUSE} and logs one WARN if that revoked anything (Q1, Q24).
      * </ol>
      *
      * A rejection is returned, not thrown, so the caller answers 401 only after this transaction commits.
@@ -65,21 +67,33 @@ public class RefreshTokenService {
             String successor = store(rotated.getUserId(), rotated.getFamilyId(), now);
             return new RotationResult.Rotated(rotated.getUserId(), successor);
         }
-        RotationResult.Reason reason = classify(tokens.findByTokenHash(hash));
+        RotationResult.Reason reason = classify(tokens.findByTokenHash(hash), now);
         log.debug("refresh rejected: {}", reason);
         return new RotationResult.Rejected(reason);
     }
 
-    /** Why a token that did not rotate was refused; reads the row in the same transaction as the update. */
-    private static RotationResult.Reason classify(Optional<RefreshToken> stored) {
+    /**
+     * Why a token that did not rotate was refused; reads the row in the same transaction as the update. A reused
+     * token revokes its family here, so the revocation commits with this transaction before the caller's 401.
+     */
+    private RotationResult.Reason classify(Optional<RefreshToken> stored, Instant now) {
         if (stored.isEmpty()) {
             return RotationResult.Reason.UNKNOWN;
         }
-        if (stored.get().getRevokedReason() == null) {
+        RefreshToken token = stored.get();
+        if (token.getRevokedReason() == null) {
             // active, so the update skipped it for expires_at <= now
             return RotationResult.Reason.EXPIRED;
         }
-        return RotationResult.Reason.REVOKED;
+        if (token.getRevokedReason() != RevokedReason.ROTATED) {
+            return RotationResult.Reason.REVOKED;
+        }
+        int revoked = tokens.revokeActiveInFamily(token.getFamilyId(), RevokedReason.REUSE, now);
+        if (revoked > 0) {
+            // one alarm per theft (Q24): presenting the same token again finds nothing active and stays silent
+            log.warn("refresh token reuse detected userId={} familyId={}", token.getUserId(), token.getFamilyId());
+        }
+        return RotationResult.Reason.REUSED;
     }
 
     /**

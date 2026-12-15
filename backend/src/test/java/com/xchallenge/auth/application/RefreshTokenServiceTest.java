@@ -164,6 +164,47 @@ class RefreshTokenServiceTest {
     }
 
     @Test
+    void should_revoke_the_family_and_warn_when_a_rotated_token_comes_back(CapturedOutput output) {
+        String raw = generator.newToken();
+        RefreshToken rotated = revoked(raw, RevokedReason.ROTATED);
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(0);
+        when(tokens.findByTokenHash(generator.hash(raw))).thenReturn(Optional.of(rotated));
+        when(tokens.revokeActiveInFamily(rotated.getFamilyId(), RevokedReason.REUSE, NOW))
+                .thenReturn(1);
+
+        assertThat(service.rotate(raw)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.REUSED));
+        verify(tokens).revokeActiveInFamily(rotated.getFamilyId(), RevokedReason.REUSE, NOW);
+        assertThat(output)
+                .contains("WARN")
+                .contains("refresh token reuse detected userId=" + USER + " familyId=" + rotated.getFamilyId())
+                .doesNotContain(raw, generator.hash(raw));
+    }
+
+    @Test
+    void should_not_warn_again_when_the_rotated_token_finds_nothing_left_to_revoke(CapturedOutput output) {
+        String raw = generator.newToken();
+        RefreshToken rotated = revoked(raw, RevokedReason.ROTATED);
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(0);
+        when(tokens.findByTokenHash(generator.hash(raw))).thenReturn(Optional.of(rotated));
+        when(tokens.revokeActiveInFamily(rotated.getFamilyId(), RevokedReason.REUSE, NOW))
+                .thenReturn(0);
+
+        assertThat(service.rotate(raw)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.REUSED));
+        assertThat(output).doesNotContain("reuse detected");
+    }
+
+    @Test
+    void should_reject_a_token_revoked_for_reuse_silently(CapturedOutput output) {
+        String raw = generator.newToken();
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(0);
+        when(tokens.findByTokenHash(generator.hash(raw))).thenReturn(Optional.of(revoked(raw, RevokedReason.REUSE)));
+
+        assertThat(service.rotate(raw)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.REVOKED));
+        verify(tokens, never()).revokeActiveInFamily(any(), any(), any());
+        assertThat(output).doesNotContain("WARN");
+    }
+
+    @Test
     void should_not_reveal_the_new_token_in_its_string_form() {
         assertThat(new RotationResult.Rotated(USER, "secret-successor-token").toString())
                 .doesNotContain("secret-successor-token");
