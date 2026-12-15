@@ -107,8 +107,8 @@ logout twice (204 both) → refresh with that cookie fails; a second device stay
 
 ### Tests
 
-- [ ] T032 [P] [US2] `BT/auth/AuthLoginIT.java`: email with any case/spaces logs in; unknown email and wrong password give identical status and body except `requestId` (Q5); login with a stale `Authorization` header still works (research.md R6)
-- [ ] T033 [P] [US2] `BT/auth/AuthLogoutIT.java`: 204 with empty body and cleared cookie; called twice → 204 (XII.5); without cookie → 204; without bearer and with an expired bearer → 204; after logout the family is `LOGOUT` (data-model.md `RefreshToken.revokedReason`) and refresh with it is 401; a second login's session still refreshes (Q9)
+- [X] T032 [P] [US2] `BT/auth/AuthLoginIT.java`: email with any case/spaces logs in; unknown email and wrong password give identical status and body except `requestId` (Q5); login with a stale `Authorization` header still works (research.md R6)
+- [X] T033 [P] [US2] `BT/auth/AuthLogoutIT.java`: 204 with empty body and cleared cookie; called twice → 204 (XII.5); without cookie → 204; without bearer and with an expired bearer → 204; after logout the family is `LOGOUT` (data-model.md `RefreshToken.revokedReason`) and refresh with it is 401; a second login's session still refreshes (Q9)
 - [X] T034 [P] [US2] `FE/api/session/logout.test.ts`: client logout runs inside `withAuthLock`, clears `tokenStore`, posts `{type:'logout'}` on `BroadcastChannel('auth')`; (Q18, Q23)
 
 - [X] T035 [P] [US2] `FE/api/session/broadcast.test.ts`: unit test of the `BroadcastChannel('auth')` listener — on `{type:'logout'}` it clears `tokenStore` and switches the session to anonymous immediately, with no reload and no network call; other message types are ignored (SC-008, Q18)
@@ -117,7 +117,7 @@ logout twice (204 both) → refresh with that cookie fails; a second device stay
 
 - [X] T036 [US2] 🔍 `AuthService.login(...)`: `findCredentialsByEmail`, BCrypt match, dummy-hash match when the email is unknown (research.md R8); failure throws `UnauthorizedException` (`shared/error`) with "Invalid email or password"; INFO `login succeeded userId=…` / `login failed` without identifiers (Q21); `LoginRequest` record in `BE/auth/api/LoginRequest.java`
 - [X] T037 [US2] 🔍 `RefreshTokenService.logout(raw)`: if the cookie's token exists, revoke every active token of its family with `LOGOUT`; never fails (Q2); INFO `logout userId=…`
-- [ ] T038 [US2] `AuthController`: `POST /auth/login` (200 + cookie) and `POST /auth/logout` (`@CookieValue(required=false)`, 204 + clear cookie)
+- [X] T038 [US2] `AuthController`: `POST /auth/login` (200 + cookie) and `POST /auth/logout` (`@CookieValue(required=false)`, 204 + clear cookie)
 - [X] T039 [US2] 🔍 `BE/auth/infrastructure/security/SecurityConfig.java`: `POST /auth/logout` permitAll; `GET /api/v1/tweets/*` public (research.md R7); CORS `allowedHeaders` + `X-Request-Id`, `exposedHeaders` `X-Request-Id`, `Location`. The `getTweet` and CORS items are not about login/logout; they live here so `SecurityConfig` is touched once before T056
 - [X] T040 [US2] `FE/api/session/logout.ts` + `FE/api/session/broadcast.ts` (research.md R12)
 
@@ -136,6 +136,7 @@ the access token, fire 3 requests at once → 1 refresh, 3 successes.
 - [ ] T042 [P] [US3] `FE/api/session/safeNext.test.ts`: `/home` ok; `//evil.example`, `https://evil.example`, `/\\evil`, empty → `/` (Q17)
 - [ ] T043 [P] [US3] `FE/api/session/refreshCoordinator.test.ts`: three concurrent 401s → one `/auth/refresh`, three replays, each once; replay 401 → no second refresh, session cleared; refresh 401 → session cleared + redirect to `/login?next=…`; refresh network error or 503 → session kept, original error surfaced with `requestId`, no redirect (Q16, Q17); requests without bearer or to `/auth/*` are not intercepted
 - [ ] T044 [P] [US3] `FE/api/session/twoTabs.test.ts`: fake `LockManager` shared by two coordinator instances + MSW handler with server-side rotation state that fails on reuse → refreshes never overlap, both succeed, zero reuse (Q1)
+- [ ] T064 [US2] Finish `BT/auth/AuthLogoutIT.java` once T047 exists (pending from Phase 4, engineer's call): refresh with the logged-out cookie → 401; after a second login, logging out the first session leaves the second one refreshing (Q9). Until then the test checks those states in the database
 - [ ] T045 [P] [US3] `FE/auth/AuthProvider.test.tsx`: on mount status `loading` and `ProtectedRoute` shows a loader; refresh 200 → `authenticated`; 401 → `anonymous` and redirect to `/login` (Q13)
 
 ### Implementation
