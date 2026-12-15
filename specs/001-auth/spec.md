@@ -35,8 +35,9 @@ it succeeds. Register again with the same email or username: it is rejected with
    rejected as a conflict on `username`; the original keeps its capitalisation (Q7).
 4. **Given** both email and username are taken, **When** someone registers with them, **Then** the conflict
    reports both fields (Q22).
-5. **Given** a password of 8 characters that is longer than 72 bytes once encoded (e.g. non-ASCII), **When** a
-   visitor registers, **Then** it is rejected as a validation error on `password` (Q6).
+5. **Given** a password of 30 characters of 3 bytes each in UTF-8 (90 bytes, e.g. `€`), within the 72-character
+   limit but over 72 bytes, **When** a visitor registers, **Then** it is rejected as a validation error on
+   `password` (Q6).
 6. **Given** a display name made only of spaces, **When** a visitor registers, **Then** it is rejected as a
    validation error on `displayName` (Q7).
 7. **Given** two registrations with the same email arrive at the same time, **When** both are processed,
