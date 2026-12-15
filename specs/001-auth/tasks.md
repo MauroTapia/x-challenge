@@ -93,7 +93,7 @@ returned token; registering again with a clashing email/username gives 409 with 
 - [ ] T027 [P] [US1] Records `BE/auth/api/RegisterRequest.java` (constraints from contract + `@MaxUtf8Bytes(72)` on password, narrowing data-model.md `User.passwordHash` input to ≤ 72 bytes) and `BE/auth/api/AuthResponse.java` (`user` = `UserSummary`-shaped record)
 - [X] T028 [US1] 🔍 `BE/users/application/UserAccountService.java` + records `UserAccount`, `UserCredentials`: `register(...)` with pre-check and constraint mapping, `findCredentialsByEmail(...)`; writes data-model.md `User.email` normalised and `User.createdAt` from `Clock` (research.md R1, R2); `findCredentialsByEmail` is `@Transactional(readOnly = true)` (X.3)
 - [X] T029 [US1] 🔍 `BE/auth/application/RefreshTokenService.java` — `issue(userId)` only: new family, data-model.md `RefreshToken.expiresAt` = now + TTL, stores `RefreshToken.tokenHash`, returns the raw token
-- [ ] T030 [US1] 🔍 `BE/auth/application/AuthService.java` — `register(...)`: BCrypt hash, `UserAccountService.register`, access token, refresh token; INFO `user registered userId=…` (Q21); ≤ 5 constructor dependencies (X.2)
+- [X] T030 [US1] 🔍 `BE/auth/application/AuthService.java` — `register(...)`: BCrypt hash, `UserAccountService.register`, access token, refresh token; INFO `user registered userId=…` (Q21); ≤ 5 constructor dependencies (X.2)
 - [ ] T031 [US1] `BE/auth/api/AuthController.java` — `POST /api/v1/auth/register`: 201, `Location`, refresh cookie via `RefreshCookies`, body `AuthResponse`
 
 **Checkpoint**: US1 tests green; the account exists and the token works on a protected path.
