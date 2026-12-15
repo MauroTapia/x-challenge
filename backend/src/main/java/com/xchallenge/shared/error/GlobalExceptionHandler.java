@@ -1,5 +1,6 @@
 package com.xchallenge.shared.error;
 
+import com.xchallenge.shared.web.RequestId;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Comparator;
 import java.util.List;
@@ -42,9 +43,9 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            HttpMessageNotReadableException.class,
-            MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class
+        HttpMessageNotReadableException.class,
+        MissingServletRequestParameterException.class,
+        MethodArgumentTypeMismatchException.class
     })
     ProblemDetail handleMalformedRequest(Exception ex) {
         return problem(HttpStatus.BAD_REQUEST, "Malformed request");
@@ -85,6 +86,10 @@ public class GlobalExceptionHandler {
     private static ProblemDetail problem(HttpStatus status, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(status.getReasonPhrase());
+        String requestId = RequestId.current();
+        if (requestId != null) {
+            problem.setProperty("requestId", requestId);
+        }
         return problem;
     }
 

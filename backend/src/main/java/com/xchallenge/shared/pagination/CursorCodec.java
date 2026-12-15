@@ -12,11 +12,14 @@ public final class CursorCodec {
 
     private static final String SEPARATOR = "|";
 
-    private CursorCodec() {
-    }
+    private CursorCodec() {}
 
     public static String encode(Cursor cursor) {
-        String raw = cursor.createdAt().getEpochSecond() + SEPARATOR + cursor.createdAt().getNano() + SEPARATOR + cursor.id();
+        String raw = cursor.createdAt().getEpochSecond()
+                + SEPARATOR
+                + cursor.createdAt().getNano()
+                + SEPARATOR
+                + cursor.id();
         return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
     }
 

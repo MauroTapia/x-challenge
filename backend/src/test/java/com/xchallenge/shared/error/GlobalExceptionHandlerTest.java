@@ -2,6 +2,7 @@ package com.xchallenge.shared.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.xchallenge.shared.web.RequestId;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -9,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,12 +23,10 @@ class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-    record Body(@NotBlank String content, @Size(max = 3) String bio) {
-    }
+    record Body(@NotBlank String content, @Size(max = 3) String bio) {}
 
     @SuppressWarnings("unused")
-    void endpoint(Body body) {
-    }
+    void endpoint(Body body) {}
 
     @Test
     void should_map_body_validation_errors_to_400_with_sorted_field_errors() throws Exception {
@@ -39,9 +39,24 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(400);
         assertThat(problem.getTitle()).isEqualTo("Bad Request");
-        assertThat(problem.getProperties()).containsEntry("errors", List.of(
-                new FieldError("bio", "size must be between 0 and 3"),
-                new FieldError("content", "must not be blank")));
+        assertThat(problem.getProperties())
+                .containsEntry(
+                        "errors",
+                        List.of(
+                                new FieldError("bio", "size must be between 0 and 3"),
+                                new FieldError("content", "must not be blank")));
+    }
+
+    @Test
+    void should_add_the_current_request_id_to_every_problem() {
+        MDC.put(RequestId.MDC_KEY, "handler-test-1234");
+        try {
+            ProblemDetail problem = handler.handleNotFound(new NotFoundException("Tweet not found"));
+
+            assertThat(problem.getProperties()).containsEntry("requestId", "handler-test-1234");
+        } finally {
+            MDC.remove(RequestId.MDC_KEY);
+        }
     }
 
     @Test
@@ -60,8 +75,8 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void should_map_unreadable_body_to_400_without_echoing_parser_details() {
-        var ex = new HttpMessageNotReadableException("JSON parse error at line 1",
-                new MockHttpInputMessage(new byte[0]));
+        var ex = new HttpMessageNotReadableException(
+                "JSON parse error at line 1", new MockHttpInputMessage(new byte[0]));
 
         ProblemDetail problem = handler.handleMalformedRequest(ex);
 

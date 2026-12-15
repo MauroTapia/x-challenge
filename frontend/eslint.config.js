@@ -16,9 +16,29 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "TSInterfaceDeclaration[id.name=/^(Tweet|User|UserProfile|UserSummary|AuthResponse)$/]",
+          selector: 'TSInterfaceDeclaration[id.name=/^(Tweet|User|UserProfile|UserSummary|AuthResponse)$/]',
           message: 'Use the generated types from src/api/types.ts (npm run gen:api).',
         },
+      ],
+    },
+  },
+  {
+    // Golden rule X.7: components never call the network directly; data access lives in src/api.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/api/**', 'src/test/**', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'openapi-fetch', message: 'Use the API hooks in src/api (constitution X.7).' }] },
+      ],
+      'no-restricted-globals': [
+        'error',
+        { name: 'fetch', message: 'Use the API hooks in src/api (constitution X.7).' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', message: 'Use the API hooks in src/api (constitution X.7).' },
+        { object: 'globalThis', property: 'fetch', message: 'Use the API hooks in src/api (constitution X.7).' },
       ],
     },
   },

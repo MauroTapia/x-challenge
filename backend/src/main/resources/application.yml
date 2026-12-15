@@ -35,6 +35,11 @@ app:
     access-token-ttl: ${ACCESS_TOKEN_TTL:PT15M}
     refresh-token-ttl: ${REFRESH_TOKEN_TTL:P7D}
 
+logging:
+  pattern:
+    # Golden rule XI.2: every log line carries the request id set by RequestIdFilter.
+    level: "%5p [%X{requestId:-}]"
+
 management:
   endpoints:
     web:

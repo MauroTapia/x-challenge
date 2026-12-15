@@ -7,13 +7,19 @@ export interface paths {
     "/auth/register": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** Create an account and open a session */
+        /**
+         * Create an account and open a session
+         * @description Not idempotent; clients never retry it automatically (rule XIII).
+         */
         post: operations["register"];
         delete?: never;
         options?: never;
@@ -24,13 +30,19 @@ export interface paths {
     "/auth/login": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** Exchange credentials for an access token */
+        /**
+         * Exchange credentials for an access token
+         * @description Not idempotent (opens a new session); clients never retry it automatically.
+         */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -41,13 +53,19 @@ export interface paths {
     "/auth/refresh": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** Rotate the refresh token and issue a new access token */
+        /**
+         * Rotate the refresh token and issue a new access token
+         * @description Not idempotent (the token is rotated); clients never retry it automatically.
+         */
         post: operations["refresh"];
         delete?: never;
         options?: never;
@@ -58,7 +76,10 @@ export interface paths {
     "/auth/logout": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -75,7 +96,10 @@ export interface paths {
     "/users/me": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -91,7 +115,10 @@ export interface paths {
     "/users": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -108,7 +135,10 @@ export interface paths {
     "/users/{username}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -124,7 +154,10 @@ export interface paths {
     "/users/{username}/tweets": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -140,7 +173,10 @@ export interface paths {
     "/users/{username}/followers": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -156,7 +192,10 @@ export interface paths {
     "/users/{username}/following": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -172,7 +211,10 @@ export interface paths {
     "/users/{username}/follow": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -192,12 +234,16 @@ export interface paths {
     "/tweets": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
+        /** @description Not idempotent; clients never retry it automatically (rule XIII). */
         post: operations["createTweet"];
         delete?: never;
         options?: never;
@@ -208,13 +254,17 @@ export interface paths {
     "/tweets/{id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 id: components["parameters"]["TweetId"];
             };
             cookie?: never;
         };
-        get?: never;
+        /** One tweet; target of the `Location` returned by createTweet */
+        get: operations["getTweet"];
         put?: never;
         post?: never;
         /** Soft-delete one of your own tweets */
@@ -227,7 +277,10 @@ export interface paths {
     "/tweets/{id}/like": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 id: components["parameters"]["TweetId"];
             };
@@ -247,7 +300,10 @@ export interface paths {
     "/timeline": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -339,6 +395,8 @@ export interface components {
             status: number;
             detail?: string;
             instance?: string;
+            /** @description Same value as the `X-Request-Id` response header (constitution XI.1, V.5) */
+            requestId: string;
             errors?: {
                 field: string;
                 message: string;
@@ -349,6 +407,7 @@ export interface components {
         /** @description Invalid request */
         ValidationError: {
             headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -358,6 +417,7 @@ export interface components {
         /** @description Missing, expired or invalid credentials */
         Unauthorized: {
             headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -367,6 +427,7 @@ export interface components {
         /** @description Authenticated but not allowed on this resource */
         Forbidden: {
             headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -376,6 +437,7 @@ export interface components {
         /** @description Resource not found */
         NotFound: {
             headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -385,6 +447,7 @@ export interface components {
         /** @description Unique constraint violated (username or email taken) */
         Conflict: {
             headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
             content: {
@@ -393,6 +456,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+        RequestId: string;
         Username: components["schemas"]["Username"];
         TweetId: string;
         /** @description Opaque cursor from a previous page's `nextCursor` */
@@ -401,6 +466,8 @@ export interface components {
     };
     requestBodies: never;
     headers: {
+        /** @description Correlation id of this request, echoed from the request or generated by the server */
+        RequestId: string;
         /** @description `refresh_token=<opaque>; HttpOnly; SameSite=Strict; Path=/api/v1/auth` */
         RefreshCookie: string;
     };
@@ -411,7 +478,10 @@ export interface operations {
     register: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -424,6 +494,9 @@ export interface operations {
             /** @description Account created; refresh cookie set */
             201: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description The new user's public profile, `/api/v1/users/{username}` */
+                    Location?: string;
                     "Set-Cookie": components["headers"]["RefreshCookie"];
                     [name: string]: unknown;
                 };
@@ -438,7 +511,10 @@ export interface operations {
     login: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -451,6 +527,7 @@ export interface operations {
             /** @description Logged in; refresh cookie set */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     "Set-Cookie": components["headers"]["RefreshCookie"];
                     [name: string]: unknown;
                 };
@@ -465,7 +542,10 @@ export interface operations {
     refresh: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -474,6 +554,7 @@ export interface operations {
             /** @description New access token; refresh cookie rotated */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     "Set-Cookie": components["headers"]["RefreshCookie"];
                     [name: string]: unknown;
                 };
@@ -487,7 +568,10 @@ export interface operations {
     logout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -496,6 +580,7 @@ export interface operations {
             /** @description Logged out */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -506,7 +591,10 @@ export interface operations {
     getMe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -515,6 +603,7 @@ export interface operations {
             /** @description Own profile */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -527,7 +616,10 @@ export interface operations {
     updateMe: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -540,6 +632,7 @@ export interface operations {
             /** @description Updated profile */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -558,7 +651,10 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -567,6 +663,7 @@ export interface operations {
             /** @description Matching users */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -579,7 +676,10 @@ export interface operations {
     getUser: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -590,6 +690,7 @@ export interface operations {
             /** @description Public profile with counters */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -606,7 +707,10 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -617,6 +721,7 @@ export interface operations {
             /** @description The user's tweets, newest first */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -633,7 +738,10 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -644,6 +752,7 @@ export interface operations {
             /** @description Users following {username}, most recent follow first */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -660,7 +769,10 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -671,6 +783,7 @@ export interface operations {
             /** @description Users {username} follows, most recent follow first */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -683,7 +796,10 @@ export interface operations {
     follow: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -694,6 +810,7 @@ export interface operations {
             /** @description Following */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -706,7 +823,10 @@ export interface operations {
     unfollow: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 username: components["parameters"]["Username"];
             };
@@ -717,6 +837,7 @@ export interface operations {
             /** @description Not following */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -728,7 +849,10 @@ export interface operations {
     createTweet: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -741,6 +865,9 @@ export interface operations {
             /** @description Created */
             201: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description The new tweet, `/api/v1/tweets/{id}` */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -751,10 +878,40 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    getTweet: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                id: components["parameters"]["TweetId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tweet */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tweet"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     deleteTweet: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 id: components["parameters"]["TweetId"];
             };
@@ -765,6 +922,7 @@ export interface operations {
             /** @description Deleted */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -777,7 +935,10 @@ export interface operations {
     like: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 id: components["parameters"]["TweetId"];
             };
@@ -788,6 +949,7 @@ export interface operations {
             /** @description Liked */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -799,7 +961,10 @@ export interface operations {
     unlike: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path: {
                 id: components["parameters"]["TweetId"];
             };
@@ -810,6 +975,7 @@ export interface operations {
             /** @description Not liked */
             204: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -825,7 +991,10 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
-            header?: never;
+            header?: {
+                /** @description Client-generated correlation id; replaced by a server UUID when missing or invalid */
+                "X-Request-Id"?: components["parameters"]["RequestId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -834,6 +1003,7 @@ export interface operations {
             /** @description A page of the timeline */
             200: {
                 headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
                     [name: string]: unknown;
                 };
                 content: {

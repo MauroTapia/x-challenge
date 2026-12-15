@@ -35,8 +35,7 @@ public final class ContractValidator {
     }
 
     public static ContractValidator fromClasspath() {
-        return new ContractValidator(OpenApiInteractionValidator
-                .createForInlineApiSpecification(readSpec())
+        return new ContractValidator(OpenApiInteractionValidator.createForInlineApiSpecification(readSpec())
                 .withBasePathOverride("/api/v1")
                 // Authentication is asserted by our own tests (401 cases), not by the contract validator.
                 .withLevelResolver(LevelResolver.create()
@@ -52,7 +51,8 @@ public final class ContractValidator {
     public void assertMatches(MvcResult result) {
         ValidationReport report = validator.validate(toRequest(result.getRequest()), toResponse(result.getResponse()));
         if (report.hasErrors()) {
-            fail("Exchange does not match contracts/openapi.yaml:%n%s",
+            fail(
+                    "Exchange does not match contracts/openapi.yaml:%n%s",
                     SimpleValidationReportFormat.getInstance().apply(report));
         }
     }

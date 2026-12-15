@@ -8,8 +8,7 @@ public final class PageLimit {
     public static final int DEFAULT = 20;
     public static final int MAX = 50;
 
-    private PageLimit() {
-    }
+    private PageLimit() {}
 
     public static int resolve(Integer requested) {
         if (requested == null) {

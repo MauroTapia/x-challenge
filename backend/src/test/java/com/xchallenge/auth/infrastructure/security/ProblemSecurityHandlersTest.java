@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.xchallenge.shared.web.RequestId;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -32,6 +34,20 @@ class ProblemSecurityHandlersTest {
         handlers.handle(new MockHttpServletRequest(), response, new AccessDeniedException("nope"));
 
         assertProblem(response, 403, "Forbidden");
+    }
+
+    @Test
+    void should_include_the_request_id_in_security_problems() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MDC.put(RequestId.MDC_KEY, "security-test-123");
+        try {
+            handlers.commence(new MockHttpServletRequest(), response, new InsufficientAuthenticationException("no"));
+        } finally {
+            MDC.remove(RequestId.MDC_KEY);
+        }
+
+        JsonNode body = objectMapper.readTree(response.getContentAsString());
+        assertThat(body.get("requestId").asText()).isEqualTo("security-test-123");
     }
 
     private void assertProblem(MockHttpServletResponse response, int status, String title) throws Exception {

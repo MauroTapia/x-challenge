@@ -7,6 +7,9 @@ info:
     - All errors are RFC 7807 Problem Details (`application/problem+json`).
     - Lists use cursor pagination: `?cursor=<opaque>&limit=<1..50>`; responses carry `nextCursor` (null on the last page).
     - Access token: `Authorization: Bearer <jwt>` (15 min). Refresh token: httpOnly cookie `refresh_token`, rotated on use.
+    - Correlation: every request may send `X-Request-Id`; every response (errors included) returns it, and every
+      Problem carries it as `requestId` (constitution, rule XI).
+    - Creates return 201 with a `Location` header pointing to a GET operation of this contract (rule XII).
 servers:
   - url: /api/v1
 tags:
@@ -20,10 +23,13 @@ security:
 
 paths:
   /auth/register:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     post:
       tags: [auth]
       operationId: register
       summary: Create an account and open a session
+      description: Not idempotent; clients never retry it automatically (rule XIII).
       security: []
       requestBody:
         required: true
@@ -34,6 +40,10 @@ paths:
         '201':
           description: Account created; refresh cookie set
           headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
+            Location:
+              description: The new user's public profile, `/api/v1/users/{username}`
+              schema: { type: string, example: /api/v1/users/ada_lovelace }
             Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
           content:
             application/json:
@@ -42,10 +52,13 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
 
   /auth/login:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     post:
       tags: [auth]
       operationId: login
       summary: Exchange credentials for an access token
+      description: Not idempotent (opens a new session); clients never retry it automatically.
       security: []
       requestBody:
         required: true
@@ -56,6 +69,7 @@ paths:
         '200':
           description: Logged in; refresh cookie set
           headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
             Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
           content:
             application/json:
@@ -64,16 +78,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /auth/refresh:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     post:
       tags: [auth]
       operationId: refresh
       summary: Rotate the refresh token and issue a new access token
+      description: Not idempotent (the token is rotated); clients never retry it automatically.
       security:
         - refreshCookie: []
       responses:
         '200':
           description: New access token; refresh cookie rotated
           headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
             Set-Cookie: { $ref: '#/components/headers/RefreshCookie' }
           content:
             application/json:
@@ -81,6 +99,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /auth/logout:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     post:
       tags: [auth]
       operationId: logout
@@ -88,15 +108,21 @@ paths:
       responses:
         '204':
           description: Logged out
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /users/me:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [users]
       operationId: getMe
       responses:
         '200':
           description: Own profile
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserProfile' }
@@ -112,6 +138,8 @@ paths:
       responses:
         '200':
           description: Updated profile
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserProfile' }
@@ -119,6 +147,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /users:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [users]
       operationId: searchUsers
@@ -134,12 +164,16 @@ paths:
       responses:
         '200':
           description: Matching users
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
         '400': { $ref: '#/components/responses/ValidationError' }
 
   /users/{username}:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [users]
       operationId: getUser
@@ -149,12 +183,16 @@ paths:
       responses:
         '200':
           description: Public profile with counters
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserProfile' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/tweets:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [tweets]
       operationId: getUserTweets
@@ -166,12 +204,16 @@ paths:
       responses:
         '200':
           description: The user's tweets, newest first
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TweetPage' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/followers:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [social]
       operationId: getFollowers
@@ -183,12 +225,16 @@ paths:
       responses:
         '200':
           description: Users following {username}, most recent follow first
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/following:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [social]
       operationId: getFollowing
@@ -200,6 +246,8 @@ paths:
       responses:
         '200':
           description: Users {username} follows, most recent follow first
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
@@ -207,13 +255,17 @@ paths:
 
   /users/{username}/follow:
     parameters:
+      - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/Username'
     post:
       tags: [social]
       operationId: follow
       summary: Follow a user (idempotent)
       responses:
-        '204': { description: Following }
+        '204':
+          description: Following
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -222,14 +274,20 @@ paths:
       operationId: unfollow
       summary: Unfollow a user (idempotent)
       responses:
-        '204': { description: Not following }
+        '204':
+          description: Not following
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /tweets:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     post:
       tags: [tweets]
       operationId: createTweet
+      description: Not idempotent; clients never retry it automatically (rule XIII).
       requestBody:
         required: true
         content:
@@ -238,6 +296,11 @@ paths:
       responses:
         '201':
           description: Created
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
+            Location:
+              description: The new tweet, `/api/v1/tweets/{id}`
+              schema: { type: string, example: /api/v1/tweets/0b6f1c2e-3d4a-4b5c-9d8e-7f6a5b4c3d2e }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tweet' }
@@ -246,26 +309,48 @@ paths:
 
   /tweets/{id}:
     parameters:
+      - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/TweetId'
+    get:
+      tags: [tweets]
+      operationId: getTweet
+      summary: One tweet; target of the `Location` returned by createTweet
+      security: []
+      responses:
+        '200':
+          description: The tweet
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tweet' }
+        '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [tweets]
       operationId: deleteTweet
       summary: Soft-delete one of your own tweets
       responses:
-        '204': { description: Deleted }
+        '204':
+          description: Deleted
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /tweets/{id}/like:
     parameters:
+      - $ref: '#/components/parameters/RequestId'
       - $ref: '#/components/parameters/TweetId'
     post:
       tags: [social]
       operationId: like
       summary: Like a tweet (idempotent)
       responses:
-        '204': { description: Liked }
+        '204':
+          description: Liked
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
@@ -273,11 +358,16 @@ paths:
       operationId: unlike
       summary: Remove a like (idempotent)
       responses:
-        '204': { description: Not liked }
+        '204':
+          description: Not liked
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /timeline:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
     get:
       tags: [timeline]
       operationId: getTimeline
@@ -288,6 +378,8 @@ paths:
       responses:
         '200':
           description: A page of the timeline
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TweetPage' }
@@ -306,11 +398,20 @@ components:
       name: refresh_token
 
   headers:
+    RequestId:
+      description: Correlation id of this request, echoed from the request or generated by the server
+      schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' }
     RefreshCookie:
       description: '`refresh_token=<opaque>; HttpOnly; SameSite=Strict; Path=/api/v1/auth`'
       schema: { type: string }
 
   parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Client-generated correlation id; replaced by a server UUID when missing or invalid
+      schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' }
     Username:
       name: username
       in: path
@@ -336,26 +437,36 @@ components:
   responses:
     ValidationError:
       description: Invalid request
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Unauthorized:
       description: Missing, expired or invalid credentials
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Forbidden:
       description: Authenticated but not allowed on this resource
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Resource not found
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
       description: Unique constraint violated (username or email taken)
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/RequestId' }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -464,13 +575,16 @@ components:
     Problem:
       type: object
       description: RFC 7807 Problem Details
-      required: [type, title, status]
+      required: [type, title, status, requestId]
       properties:
         type: { type: string, example: 'about:blank' }
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
         instance: { type: string }
+        requestId:
+          type: string
+          description: Same value as the `X-Request-Id` response header (constitution XI.1, V.5)
         errors:
           type: array
           items:
