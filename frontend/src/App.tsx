@@ -3,12 +3,8 @@ import { ProtectedRoute } from './auth/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { Placeholder } from './pages/Placeholder'
 
-interface Props {
-  isAuthenticated?: boolean
-}
-
-// TODO(auth lane): replace the isAuthenticated prop with the session from the auth context.
-export function App({ isAuthenticated = false }: Props) {
+/** Routes. Who is signed in comes from <AuthProvider> (main.tsx), not from props. */
+export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Placeholder title="Iniciar sesión" />} />
@@ -16,7 +12,7 @@ export function App({ isAuthenticated = false }: Props) {
       <Route
         path="/*"
         element={
-          <ProtectedRoute isAuthenticated={isAuthenticated}>
+          <ProtectedRoute>
             <Layout>
               <Routes>
                 <Route index element={<Placeholder title="Inicio" />} />
