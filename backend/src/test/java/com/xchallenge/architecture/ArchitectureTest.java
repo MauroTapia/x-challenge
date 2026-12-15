@@ -124,6 +124,17 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule no_system_out = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 
+    // --- Q4 (001-auth): other modules learn who is looking through shared.web.Viewer -------------------------
+
+    @ArchTest
+    static final ArchRule spring_security_only_in_auth = noClasses()
+            .that()
+            .resideOutsideOfPackage(ROOT + ".auth..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("org.springframework.security..")
+            .because("Q4: modules receive a shared.web.Viewer; only auth knows Spring Security");
+
     // --- Rule V.2: errors are mapped in one place ---------------------------------------------------------
 
     @ArchTest
