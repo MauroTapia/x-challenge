@@ -30,7 +30,7 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 
 **Purpose**: the contract changes land before any code (constitution I).
 
-- [ ] T001 Contract commit A in `contracts/openapi.yaml` per contracts/openapi-changes.md §A — Q2 (logout by refresh cookie, 204 only, `RefreshCookieCleared`), Q3 (optional bearer + 401 on `searchUsers`, `getUser`, `getUserTweets`, `getFollowers`, `getFollowing`, `getTweet`), Q19 (`AuthResponse.user` → `UserSummary`), Q22 (register 409 with `errors[]`); regenerate `frontend/src/api/schema.d.ts`; commit `feat(api): …`. Lands on `main` with the specs, before the implementation worktree opens
+- [X] T001 Contract commit A in `contracts/openapi.yaml` per contracts/openapi-changes.md §A — Q2 (logout by refresh cookie, 204 only, `RefreshCookieCleared`), Q3 (optional bearer + 401 on `searchUsers`, `getUser`, `getUserTweets`, `getFollowers`, `getFollowing`, `getTweet`), Q19 (`AuthResponse.user` → `UserSummary`), Q22 (register 409 with `errors[]`); regenerate `frontend/src/api/schema.d.ts`; commit `feat(api): …`. Lands on `main` with the specs, before the implementation worktree opens
 - [ ] T002 Contract commit B in `contracts/openapi.yaml` per contracts/openapi-changes.md §B — Q10 (`RefreshCookie` with `Secure`/`Max-Age`, `COOKIE_SECURE` note), refresh 401 description, "`/auth/**` ignores `Authorization`" note (research.md R6), login 401 description (Q5), `RegisterRequest` field descriptions (Q6, Q7); regenerate `frontend/src/api/schema.d.ts`; commit `feat(api): …`
 - [ ] T003 [P] Rename `app.jwt.*` to `app.auth.*` and add `cookie-secure: ${COOKIE_SECURE:true}` in `backend/src/main/resources/application.yml`; in `.env.example` set a long `JWT_SECRET` commented "dev only, see README" and add `COOKIE_SECURE=true` with a comment on Safari/LAN (Q8, Q10, Q15)
 
@@ -54,7 +54,7 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 
 - [ ] T011 [P] `BE/shared/config/ClockConfig.java` exposing a UTC `Clock` bean (X.4) + `BT/shared/config/ClockConfigTest.java`
 - [ ] T012 [P] Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (409 with `errors[]` when present, without when absent), then `ConflictException(String, List<FieldError>)` in `BE/shared/error/ConflictException.java` and the 409 branch in `BE/shared/error/GlobalExceptionHandler.java` (research.md R2)
-- [ ] T013 Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (an `UnauthorizedException` becomes a 401 Problem with `detail` and `requestId`), then `BE/shared/error/UnauthorizedException.java` and its branch in `BE/shared/error/GlobalExceptionHandler.java` (constitution V.3); own commit. Lands on `main` with the specs, before the implementation worktree opens
+- [X] T013 Test first in `BT/shared/error/GlobalExceptionHandlerTest.java` (an `UnauthorizedException` becomes a 401 Problem with `detail` and `requestId`), then `BE/shared/error/UnauthorizedException.java` and its branch in `BE/shared/error/GlobalExceptionHandler.java` (constitution V.3); own commit. Lands on `main` with the specs, before the implementation worktree opens
 - [ ] T014 [P] `BE/shared/web/Viewer.java` record (`Optional<UUID> userId`, `anonymous()`, `isAnonymous()`) + `BT/shared/web/ViewerTest.java`
 
 ### Auth plumbing 🔍
