@@ -1,6 +1,7 @@
 package com.xchallenge.shared.error;
 
 import com.xchallenge.shared.web.RequestId;
+import jakarta.servlet.ServletException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Comparator;
 import java.util.List;
@@ -8,7 +9,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -78,6 +82,23 @@ public class GlobalExceptionHandler {
             problem.setProperty("errors", ex.errors());
         }
         return problem;
+    }
+
+    /**
+     * Spring MVC's own errors ({@link ErrorResponse}: 404 unknown route, 405 method, 406, 415 media type, ...) keep
+     * their status and headers (such as {@code Allow}) and get our title and requestId (rule V.4). Without this
+     * the catch-all below turned them into 500. A {@link ServletException} that is not an {@code ErrorResponse}
+     * is still unexpected.
+     */
+    @ExceptionHandler({ServletException.class, ErrorResponseException.class})
+    ResponseEntity<ProblemDetail> handleSpringMvc(Exception ex) {
+        if (!(ex instanceof ErrorResponse error) || error.getStatusCode().is5xxServerError()) {
+            return ResponseEntity.internalServerError().body(handleUnexpected(ex));
+        }
+        HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
+        return ResponseEntity.status(status)
+                .headers(error.getHeaders())
+                .body(problem(status, error.getBody().getDetail()));
     }
 
     @ExceptionHandler(Exception.class)

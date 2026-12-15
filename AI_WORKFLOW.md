@@ -72,3 +72,17 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Pendiente**: XI.3 (access log), XI.5 (test de que no se loguean secretos, cuando exista login), XI.7
   (`X-Request-Id` desde el front) y XIII.4 (refresh único ante 401 y reintento de la request). Este último es
   código de auth: lo implementa la lane de auth y se revisa línea por línea.
+
+### 2026-12-15 — Bug del scaffolding: errores de Spring MVC devueltos como 500 (detectado en 001-auth, Fase 4)
+- **Origen**: el `GlobalExceptionHandler` que generó la IA en el scaffolding (Fase 0) tenía un catch-all
+  `@ExceptionHandler(Exception.class)` que también atrapaba las excepciones propias de Spring MVC
+  (`NoResourceFoundException`, `HttpRequestMethodNotSupportedException`, `HttpMediaTypeNotSupportedException`).
+  Una ruta inexistente respondía 500 y se logueaba como ERROR con stack trace, contra las reglas V.4 y V.6.
+  Ningún test lo cubría: los tests del handler probaban solo nuestras excepciones tipadas.
+- **Cómo se detectó**: en la lane 001-auth, con los ITs de registro en rojo antes de que existiera el endpoint
+  (respondían 500 en vez de 404), y al escribir el test de `SecurityConfig` para `getTweet`, que solo podía
+  exigir "no 401" porque la ruta todavía no existe y devolvía 500.
+- **Arreglo** (`fix(shared)`, commit aparte por ser archivo compartido): un handler para `ErrorResponse` que
+  respeta su status y sus headers (`Allow` en el 405) y suma `title` y `requestId`. `SpringMvcErrorsIT` cubre
+  404, 405 y 415 (vistos en rojo con 500); el test de `getTweet` ahora exige 404.
+- **Lección**: un catch-all necesita un test que pruebe qué **no** debe atrapar.
