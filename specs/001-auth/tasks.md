@@ -109,9 +109,9 @@ logout twice (204 both) → refresh with that cookie fails; a second device stay
 
 - [ ] T032 [P] [US2] `BT/auth/AuthLoginIT.java`: email with any case/spaces logs in; unknown email and wrong password give identical status and body except `requestId` (Q5); login with a stale `Authorization` header still works (research.md R6)
 - [ ] T033 [P] [US2] `BT/auth/AuthLogoutIT.java`: 204 with empty body and cleared cookie; called twice → 204 (XII.5); without cookie → 204; without bearer and with an expired bearer → 204; after logout the family is `LOGOUT` (data-model.md `RefreshToken.revokedReason`) and refresh with it is 401; a second login's session still refreshes (Q9)
-- [ ] T034 [P] [US2] `FE/api/session/logout.test.ts`: client logout runs inside `withAuthLock`, clears `tokenStore`, posts `{type:'logout'}` on `BroadcastChannel('auth')`; (Q18, Q23)
+- [X] T034 [P] [US2] `FE/api/session/logout.test.ts`: client logout runs inside `withAuthLock`, clears `tokenStore`, posts `{type:'logout'}` on `BroadcastChannel('auth')`; (Q18, Q23)
 
-- [ ] T035 [P] [US2] `FE/api/session/broadcast.test.ts`: unit test of the `BroadcastChannel('auth')` listener — on `{type:'logout'}` it clears `tokenStore` and switches the session to anonymous immediately, with no reload and no network call; other message types are ignored (SC-008, Q18)
+- [X] T035 [P] [US2] `FE/api/session/broadcast.test.ts`: unit test of the `BroadcastChannel('auth')` listener — on `{type:'logout'}` it clears `tokenStore` and switches the session to anonymous immediately, with no reload and no network call; other message types are ignored (SC-008, Q18)
 
 ### Implementation
 
@@ -119,7 +119,7 @@ logout twice (204 both) → refresh with that cookie fails; a second device stay
 - [ ] T037 [US2] 🔍 `RefreshTokenService.logout(raw)`: if the cookie's token exists, revoke every active token of its family with `LOGOUT`; never fails (Q2); INFO `logout userId=…`
 - [ ] T038 [US2] `AuthController`: `POST /auth/login` (200 + cookie) and `POST /auth/logout` (`@CookieValue(required=false)`, 204 + clear cookie)
 - [ ] T039 [US2] 🔍 `BE/auth/infrastructure/security/SecurityConfig.java`: `POST /auth/logout` permitAll; `GET /api/v1/tweets/*` public (research.md R7); CORS `allowedHeaders` + `X-Request-Id`, `exposedHeaders` `X-Request-Id`, `Location`. The `getTweet` and CORS items are not about login/logout; they live here so `SecurityConfig` is touched once before T056
-- [ ] T040 [US2] `FE/api/session/logout.ts` + `FE/api/session/broadcast.ts` (research.md R12)
+- [X] T040 [US2] `FE/api/session/logout.ts` + `FE/api/session/broadcast.ts` (research.md R12)
 
 **Checkpoint**: US1 + US2 green; register → login → logout works by API.
 
