@@ -97,6 +97,19 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void should_map_unauthorized_to_401_with_its_detail_and_the_request_id() {
+        MDC.put(RequestId.MDC_KEY, "handler-test-401x");
+        try {
+            ProblemDetail problem = handler.handleUnauthorized(new UnauthorizedException("Invalid email or password"));
+
+            assertProblem(problem, HttpStatus.UNAUTHORIZED, "Invalid email or password");
+            assertThat(problem.getProperties()).containsEntry("requestId", "handler-test-401x");
+        } finally {
+            MDC.remove(RequestId.MDC_KEY);
+        }
+    }
+
+    @Test
     void should_hide_internal_details_of_unexpected_errors() {
         ProblemDetail problem = handler.handleUnexpected(new IllegalStateException("SQL: select * from users"));
 
