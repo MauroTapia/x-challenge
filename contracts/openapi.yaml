@@ -10,6 +10,8 @@ info:
     - Correlation: every request may send `X-Request-Id`; every response (errors included) returns it, and every
       Problem carries it as `requestId` (constitution, rule XI).
     - Creates return 201 with a `Location` header pointing to a GET operation of this contract (rule XII).
+    - Public reads accept an optional bearer: without one the viewer is anonymous; with a valid one, `followedByMe`
+      and `likedByMe` reflect that user; an invalid or expired one is rejected with 401 so the client refreshes.
 servers:
   - url: /api/v1
 tags:
@@ -49,7 +51,24 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
         '400': { $ref: '#/components/responses/ValidationError' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '409':
+          description: >-
+            Email and/or username already taken. `errors` lists each clashing field (`email`, `username`) with
+            the message `already taken`; when both are taken, both are listed.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/RequestId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: Conflict
+                status: 409
+                detail: Email or username already taken
+                requestId: 3f1c9a2e-7b4d-4c1e-9a55-0d2f6b8e1a77
+                errors:
+                  - { field: email, message: already taken }
+                  - { field: username, message: already taken }
 
   /auth/login:
     parameters:
@@ -105,12 +124,18 @@ paths:
       tags: [auth]
       operationId: logout
       summary: Revoke the refresh token and clear the cookie
+      description: >-
+        Idempotent. Authenticated by the refresh cookie, not by a bearer, so it works with an expired access
+        token. Revokes the session of the refresh cookie, if any, and clears the cookie. Always 204, also without
+        a cookie or with one already revoked.
+      security:
+        - refreshCookie: []
       responses:
         '204':
-          description: Logged out
+          description: Logged out (or nothing to log out); refresh cookie cleared
           headers:
             X-Request-Id: { $ref: '#/components/headers/RequestId' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookieCleared' }
 
   /users/me:
     parameters:
@@ -153,7 +178,11 @@ paths:
       tags: [users]
       operationId: searchUsers
       summary: Search users by display name or username (case-insensitive, contains)
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `followedByMe`/`likedByMe` reflect that user.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - name: q
           in: query
@@ -170,6 +199,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
         '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /users/{username}:
     parameters:
@@ -177,7 +207,11 @@ paths:
     get:
       tags: [users]
       operationId: getUser
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `followedByMe`/`likedByMe` reflect that user.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/Username'
       responses:
@@ -188,6 +222,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserProfile' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/tweets:
@@ -196,7 +231,11 @@ paths:
     get:
       tags: [tweets]
       operationId: getUserTweets
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `followedByMe`/`likedByMe` reflect that user.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/Username'
         - $ref: '#/components/parameters/Cursor'
@@ -209,6 +248,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TweetPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/followers:
@@ -217,7 +257,11 @@ paths:
     get:
       tags: [social]
       operationId: getFollowers
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `followedByMe`/`likedByMe` reflect that user.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/Username'
         - $ref: '#/components/parameters/Cursor'
@@ -230,6 +274,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/following:
@@ -238,7 +283,11 @@ paths:
     get:
       tags: [social]
       operationId: getFollowing
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `followedByMe`/`likedByMe` reflect that user.
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/Username'
         - $ref: '#/components/parameters/Cursor'
@@ -251,6 +300,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/UserPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   /users/{username}/follow:
@@ -315,7 +365,11 @@ paths:
       tags: [tweets]
       operationId: getTweet
       summary: One tweet; target of the `Location` returned by createTweet
-      security: []
+      description: >-
+        Optional bearer: anonymous without one; with a valid one, `likedByMe` reflects that user.
+      security:
+        - {}
+        - bearerAuth: []
       responses:
         '200':
           description: The tweet
@@ -324,6 +378,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Tweet' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [tweets]
@@ -401,6 +456,9 @@ components:
     RequestId:
       description: Correlation id of this request, echoed from the request or generated by the server
       schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' }
+    RefreshCookieCleared:
+      description: '`refresh_token=; HttpOnly; SameSite=Strict; Path=/api/v1/auth; Max-Age=0`'
+      schema: { type: string }
     RefreshCookie:
       description: '`refresh_token=<opaque>; HttpOnly; SameSite=Strict; Path=/api/v1/auth`'
       schema: { type: string }
@@ -501,7 +559,7 @@ components:
         accessToken: { type: string }
         tokenType: { type: string, enum: [Bearer] }
         expiresIn: { type: integer, description: Seconds until the access token expires, example: 900 }
-        user: { $ref: '#/components/schemas/UserProfile' }
+        user: { $ref: '#/components/schemas/UserSummary' }
 
     UserSummary:
       type: object
