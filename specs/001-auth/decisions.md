@@ -74,8 +74,9 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 
 ### Q8 — JWT y secreto
 - **Decisión:** HS256 con `JWT_SECRET`. Claims: `sub` (userId), `iat`, `exp`, `iss=x-challenge`; el username no
-  va porque puede cambiar. Tolerancia de reloj de 30 s. La app no arranca si el secreto decodificado tiene
-  menos de 32 bytes.
+  va porque puede cambiar. Tolerancia de reloj de 30 s. El secreto se usa como string: la clave HMAC son sus
+  bytes UTF-8, no se decodifica de base64. La app no arranca si esos bytes son menos de 32 (`AuthProperties`
+  mide lo mismo que usa `JwtService`).
 - **(ingeniero)** Sin chequeo de `change-me`: rompería `cp .env.example .env && docker compose up`.
   `.env.example` lleva un secreto de dev largo marcado como solo para dev, y el README explica cómo generar uno
   para producción.
@@ -206,6 +207,24 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - Lo propuso el agente en el 🔍 de esquema y entidades y lo aprobó el ingeniero; queda anotado para que 002 siga la
   misma convención.
 - **Descartada:** índices nuevos sobre `upper(...)` (duplica índices y obliga a una migración más).
+
+### H2 — Solo HS256 al verificar el access token (T016)
+- **Hallazgo:** `Jwts.parser().verifyWith(key)` acepta cualquier algoritmo HMAC que la longitud de la clave
+  permita. Con un secreto de 48 bytes o más (el de `.env.example` lo es) un token HS384 firmado con la misma clave
+  también verificaba, aunque R3 fija HS256.
+- **Decisión:** `JwtService.verify` rechaza todo `alg` distinto de `HS256`.
+- **Prueba:** `JwtServiceTest.should_reject_a_token_signed_with_another_hmac_algorithm`. Mutante: con el chequeo
+  reemplazado por `if (false)` ese test falla; con el chequeo pasa.
+- Lo propuso el agente en el 🔍 de T016 y lo aprobó el ingeniero.
+
+### H3 — Token sin `sub` daba 500 (T016)
+- **Hallazgo:** un token bien firmado pero sin `sub` llegaba a `UUID.fromString(null)` y lanzaba
+  `NullPointerException`, que no captura el `catch` de `JwtException`/`IllegalArgumentException`: el filtro de
+  T056 lo habría convertido en un 500 en vez de un 401.
+- **Decisión:** `verify` devuelve vacío cuando falta `sub`.
+- **Prueba:** `JwtServiceTest.should_reject_a_token_without_subject`, visto en rojo (NPE) antes del arreglo.
+- Lo encontró el agente en el 🔍 de T016 y lo aprobó el ingeniero. `verify` sigue devolviendo `Optional<UUID>`:
+  el 401 no distingue entre vencido e inválido (ingeniero).
 
 ## Riesgos conocidos aceptados
 

@@ -54,7 +54,7 @@ Reporte de cobertura del backend: `backend/target/site/jacoco/index.html`.
 | Variable | Descripción | Default dev |
 |---|---|---|
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | Conexión a PostgreSQL | `jdbc:postgresql://localhost:5432/xchallenge` |
-| `JWT_SECRET` | Firma de los access tokens (≥ 32 bytes) | valor de desarrollo |
+| `JWT_SECRET` | Firma de los access tokens: se usa como string, la clave son sus bytes UTF-8 (≥ 32), no se decodifica de base64 | valor de desarrollo |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | Duración ISO-8601 | `PT15M` / `P7D` |
 | `CORS_ALLOWED_ORIGINS` | Origen de la SPA | `http://localhost:5173` |
 | `VITE_API_BASE_URL` (frontend) | Origen de la API si no es el mismo | vacío (proxy) |
