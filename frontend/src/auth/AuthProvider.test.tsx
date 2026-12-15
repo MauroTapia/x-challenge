@@ -191,4 +191,21 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
 
     expect(await screen.findByText(/login page/)).toBeInTheDocument()
   })
+
+  it('shows a readable message when a proxy answers the start-up refresh with an HTML 5xx', async () => {
+    server.use(
+      http.post(
+        `${API}/auth/refresh`,
+        () =>
+          new HttpResponse('<html><body>504 Gateway Time-out</body></html>', {
+            status: 504,
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      ),
+    )
+
+    renderAt('/u/ada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal')
+  })
 })

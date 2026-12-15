@@ -37,4 +37,10 @@ describe('formatApiError', () => {
     expect(formatApiError(new Error('boom'))).toBe(GENERIC_ERROR)
     expect(formatApiError('boom')).toBe(GENERIC_ERROR)
   })
+
+  it('shows the generic message when the error body is not a Problem (an HTML page from a proxy)', () => {
+    const fromProxy = new ApiError(504, '<html>504 Gateway Time-out</html>' as unknown as Problem)
+
+    expect(formatApiError(fromProxy)).toBe(GENERIC_ERROR)
+  })
 })

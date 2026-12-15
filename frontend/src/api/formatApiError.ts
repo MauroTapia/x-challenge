@@ -13,7 +13,7 @@ export function formatApiError(error: unknown): string {
     if (!problem) {
       return GENERIC_ERROR
     }
-    const message = problem.detail ?? problem.title
+    const message = problem.detail || problem.title || GENERIC_ERROR
     return problem.requestId ? `${message} (id: ${problem.requestId})` : message
   }
   if (error instanceof TypeError) {
