@@ -192,7 +192,7 @@ the same public request with no / valid / expired bearer → anonymous / user / 
 
 - [X] T058 `BT/auth/AuthLoggingIT.java` (XI.5): DEBUG on `org.springframework.web`, `org.springframework.security`, `com.xchallenge`; register → login → refresh → logout with distinctive values; captured output contains no password, email, access token, raw refresh token, `Bearer `+token, or `refresh_token=` value (research.md R11, Q12, Q21). See it fail first by temporarily logging the email in a scratch branch, not on this one
 - [X] T059 [P] MSW handlers for `/auth/*` with rotation state in `FE/test/handlers.ts`, shared by T043–T045
-- [ ] T060 [P] README: generating a production `JWT_SECRET`, `COOKIE_SECURE=false` for Safari on localhost and LAN IP access, known risks (sliding session without cap, lost refresh response → re-login, no rate limit/lockout, 409 reveals taken email/username) (Q8, Q9, Q11, Q14, Q15)
+- [X] T060 [P] README: generating a production `JWT_SECRET`, `COOKIE_SECURE=false` for Safari on localhost and LAN IP access, known risks (sliding session without cap, lost refresh response → re-login, no rate limit/lockout, 409 reveals taken email/username) (Q8, Q9, Q11, Q14, Q15)
 - [ ] T061 Run quickstart.md (automated block + curl + browser steps, Safari with and without `COOKIE_SECURE`) and record results in the PR
 - [ ] T062 `AI_WORKFLOW.md` entry for 001-auth: what was delegated, what the engineer changed in review (the 🔍 tasks), and the grill additions marked "(ingeniero)" in decisions.md
 - [ ] T063 Definition of Done: `./mvnw verify` (coverage ≥ 85 %, ArchUnit, Spotless), `npm test`, `npm run lint`, `npm run format:check`, `npm run check:api`; PR lists the shared-file commits (T011–T014, T039) and the contract commits

@@ -56,8 +56,39 @@ Reporte de cobertura del backend: `backend/target/site/jacoco/index.html`.
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | Conexión a PostgreSQL | `jdbc:postgresql://localhost:5432/xchallenge` |
 | `JWT_SECRET` | Firma de los access tokens: se usa como string, la clave son sus bytes UTF-8 (≥ 32), no se decodifica de base64 | valor de desarrollo |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | Duración ISO-8601 | `PT15M` / `P7D` |
+| `COOKIE_SECURE` | Atributo `Secure` de la cookie de refresh. `false` solo para HTTP plano (ver abajo) | `true` |
 | `CORS_ALLOWED_ORIGINS` | Origen de la SPA | `http://localhost:5173` |
 | `VITE_API_BASE_URL` (frontend) | Origen de la API si no es el mismo | vacío (proxy) |
+
+### Autenticación: secreto, cookie y riesgos conocidos
+
+**`JWT_SECRET` en producción.** El valor de `.env.example` es solo para desarrollo. Generá uno propio:
+
+```bash
+openssl rand -base64 48
+```
+
+El backend usa el string tal cual (sus bytes UTF-8 son la clave HMAC, no se decodifica de base64) y no arranca si
+tiene menos de 32 bytes; el mensaje nombra la variable, nunca el valor.
+
+**`COOKIE_SECURE=false`, solo para HTTP plano.** La cookie de refresh es `HttpOnly; Secure; SameSite=Strict`.
+Chrome y Firefox aceptan cookies `Secure` en `http://localhost`, pero **Safari no**, y ningún navegador las acepta
+si abrís la app por IP de la red local (`http://192.168.x.x`). En esos casos poné `COOKIE_SECURE=false` en `.env` y
+reiniciá el backend; sin eso, cada recarga te manda a `/login`. Nunca en producción. Fuera de un contexto seguro
+el navegador tampoco tiene `navigator.locks`: los refresh se coordinan solo dentro de cada pestaña y la consola
+avisa una vez.
+
+**Riesgos conocidos, aceptados para el MVP** (`specs/001-auth/decisions.md`):
+
+- **Sesión deslizante sin tope** (Q9): cada refresh da 7 días más desde ese momento; una sesión usada seguido no
+  vence nunca. No hay tope absoluto desde el login.
+- **Respuesta de refresh perdida → re-login** (Q14): si la respuesta del refresh se pierde en la red, el navegador
+  vuelve a presentar el token viejo, el backend lo trata como reuso, revoca la sesión y el usuario tiene que
+  volver a entrar.
+- **Sin rate limit ni bloqueo por intentos fallidos** (Q11): nada frena una adivinación de passwords más allá del
+  costo de BCrypt.
+- **El 409 del registro revela si un email o username ya existe** (Q5, Q22): inevitable sin verificación de
+  email. El login, en cambio, responde igual para email inexistente y password incorrecta.
 
 ## Arquitectura
 
@@ -79,7 +110,8 @@ PostgreSQL 16
   domain ← infrastructure`, y los módulos se hablan solo por `application`.
 - **Timeline fan-out on read** con paginación por cursor `(created_at, id)`: simple, consistente y suficiente a esta
   escala. Evolución: fan-out on write en Redis.
-- **Auth propia**: JWT de 15 min + refresh token rotado en cookie httpOnly, guardado hasheado y revocable.
+- **Auth propia**: JWT de 15 min + refresh token rotado en cookie httpOnly, guardado hasheado y revocable. Si un
+  token ya rotado vuelve a aparecer (robo), se revoca toda la sesión. Detalle en `specs/001-auth/`.
 
 Decisiones completas y alternativas descartadas: ver el RFC y `.specify/memory/constitution.md` (golden rules).
 
