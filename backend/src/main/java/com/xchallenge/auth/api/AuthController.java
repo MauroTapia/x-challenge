@@ -4,6 +4,7 @@ import com.xchallenge.auth.application.AuthResult;
 import com.xchallenge.auth.application.AuthService;
 import com.xchallenge.auth.application.RefreshTokenService;
 import com.xchallenge.shared.error.UnauthorizedException;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.HttpHeaders;
@@ -58,14 +59,19 @@ public class AuthController {
     }
 
     /**
-     * 200 + rotated cookie, or 401 for a missing, unknown, expired or revoked token. The 401 is thrown here, after
-     * the service's transaction has committed (research R5).
+     * 200 + rotated cookie, or 401 for a missing, unknown, expired, revoked or reused token. The 401 is thrown
+     * here, after the service's transaction has committed (research R5), and clears the cookie, which can never
+     * work again (Q24); the header set on the servlet response survives the exception handler.
      */
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(
-            @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken) {
-        AuthResult result =
-                authService.refresh(refreshToken).orElseThrow(() -> new UnauthorizedException(SESSION_EXPIRED));
+            @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
+            HttpServletResponse servletResponse) {
+        AuthResult result = authService.refresh(refreshToken).orElseThrow(() -> {
+            servletResponse.addHeader(
+                    HttpHeaders.SET_COOKIE, refreshCookies.clear().toString());
+            return new UnauthorizedException(SESSION_EXPIRED);
+        });
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.SET_COOKIE,

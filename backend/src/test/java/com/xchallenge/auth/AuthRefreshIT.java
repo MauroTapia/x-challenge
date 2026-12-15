@@ -161,6 +161,11 @@ class AuthRefreshIT extends IntegrationTest {
                         .at("/requestId")
                         .asText())
                 .isNotBlank();
+        assertThat(result.getResponse().getHeader(HttpHeaders.SET_COOKIE))
+                .as("a refused refresh token is cleared (Q24)")
+                .contains("refresh_token=;")
+                .contains("Max-Age=0")
+                .contains("Path=/api/v1/auth");
         contract.assertMatches(result);
     }
 

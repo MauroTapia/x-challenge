@@ -199,6 +199,19 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - **Descartada:** tratar cualquier token revocado como reuso (WARN falsos y revocaciones redundantes después de
   cada logout).
 
+### Q24 — Cookie borrada en todo 401 de refresh y un solo WARN por robo (ingeniero, Fase 6)
+- **Decisión:**
+  - todo 401 de `POST /auth/refresh` borra la cookie (`Set-Cookie` con `Max-Age=0`, header
+    `RefreshCookieCleared` declarado en el contrato con un commit `feat(api)` aparte): un token rechazado no
+    vuelve a servir nunca, así que el navegador no tiene por qué seguir mandándolo;
+  - el WARN `refresh token reuse detected` se loguea solo si `revokeActiveInFamily` revocó al menos un token.
+    Si un atacante presenta dos veces el mismo token robado, la segunda vez no queda nada activo en la familia
+    y no hay alarma nueva: un robo es un WARN, no uno por intento.
+- **Tests:** `AuthRefreshIT` y `AuthRefreshReuseIT` exigen la cookie borrada en cada 401;
+  `AuthRefreshReuseIT.should_warn_once_when_the_same_stolen_token_is_presented_twice`.
+- **Descartada:** loguear WARN en cada presentación de un token rotado (el mismo robo dispararía alertas
+  repetidas y ruidosas).
+
 ## Hallazgos de implementación
 
 ### H1 — Búsquedas sin distinguir mayúsculas: `lower()` y no `upper()` (T008)
