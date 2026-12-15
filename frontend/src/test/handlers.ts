@@ -17,4 +17,13 @@ export const aUser = (overrides: Partial<UserProfile> = {}): UserProfile => ({
   ...overrides,
 })
 
-export const handlers = [http.get(`${API}/users/me`, () => HttpResponse.json(aUser()))]
+export const handlers = [
+  http.get(`${API}/users/me`, () => HttpResponse.json(aUser())),
+  // No session unless a test signs in: the start-up refresh of AuthProvider ends anonymous.
+  http.post(`${API}/auth/refresh`, () =>
+    HttpResponse.json(
+      { type: 'about:blank', title: 'Unauthorized', status: 401, requestId: 'req-401-default' },
+      { status: 401 },
+    ),
+  ),
+]
