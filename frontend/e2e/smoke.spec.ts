@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test'
 test('an anonymous visitor landing on home is sent to the login page', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page).toHaveURL(/\/login$/)
+  // ProtectedRoute keeps where the visitor wanted to go (001-auth, Q17)
+  await expect(page).toHaveURL(/\/login\?next=%2F$/)
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible()
 })
