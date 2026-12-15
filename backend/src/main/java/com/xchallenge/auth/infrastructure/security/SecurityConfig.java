@@ -40,11 +40,19 @@ public class SecurityConfig {
                 .exceptionHandling(
                         e -> e.authenticationEntryPoint(problemHandlers).accessDeniedHandler(problemHandlers))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
-                                HttpMethod.POST, API + "/auth/register", API + "/auth/login", API + "/auth/refresh")
+                                HttpMethod.POST,
+                                API + "/auth/register",
+                                API + "/auth/login",
+                                API + "/auth/refresh",
+                                // authenticated by the refresh cookie, so it works with an expired bearer (Q2)
+                                API + "/auth/logout")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, API + "/users/me")
                         .authenticated()
                         .requestMatchers(HttpMethod.GET, API + "/users", API + "/users/**")
+                        .permitAll()
+                        // getTweet is public in the contract (research R7); /tweets/{id}/... stays protected
+                        .requestMatchers(HttpMethod.GET, API + "/tweets/*")
                         .permitAll()
                         .requestMatchers(
                                 "/actuator/health",
@@ -68,7 +76,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
+        config.setExposedHeaders(List.of("X-Request-Id", "Location"));
         config.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration(API + "/**", config);
