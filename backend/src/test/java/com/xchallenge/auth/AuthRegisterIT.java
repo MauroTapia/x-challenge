@@ -147,7 +147,9 @@ class AuthRegisterIT extends IntegrationTest {
         register("not-an-email", "short", "a!", "Ada")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[*].field")
-                        .value(org.hamcrest.Matchers.containsInAnyOrder("email", "password", "username")));
+                        .value(org.hamcrest.Matchers.containsInAnyOrder("email", "password", "username")))
+                // the request breaks the contract on purpose: validate only the response
+                .andExpect(contract.responseMatches());
     }
 
     @Test
