@@ -12,12 +12,19 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 class GlobalExceptionHandlerTest {
 
@@ -97,6 +104,28 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void should_list_the_clashing_fields_in_a_409_when_the_conflict_names_them() {
+        var errors = List.of(new FieldError("email", "already taken"), new FieldError("username", "already taken"));
+
+        ProblemDetail problem =
+                handler.handleConflict(new ConflictException("Email or username already taken", errors));
+
+        assertProblem(problem, HttpStatus.CONFLICT, "Email or username already taken");
+        assertThat(problem.getProperties()).containsEntry("errors", errors);
+    }
+
+    @Test
+    void should_leave_errors_out_of_a_409_when_the_conflict_names_no_field() {
+        ProblemDetail problem = handler.handleConflict(new ConflictException("Username taken"));
+
+        // ProblemDetail has no properties map at all until one is set
+        assertThat(problem.getProperties())
+                .satisfiesAnyOf(
+                        properties -> assertThat(properties).isNull(),
+                        properties -> assertThat(properties).doesNotContainKey("errors"));
+    }
+
+    @Test
     void should_map_unauthorized_to_401_with_its_detail_and_the_request_id() {
         MDC.put(RequestId.MDC_KEY, "handler-test-401x");
         try {
@@ -107,6 +136,50 @@ class GlobalExceptionHandlerTest {
         } finally {
             MDC.remove(RequestId.MDC_KEY);
         }
+    }
+
+    @Test
+    void should_keep_the_404_of_a_route_that_does_not_exist() {
+        MDC.put(RequestId.MDC_KEY, "handler-test-404x");
+        try {
+            ResponseEntity<ProblemDetail> response =
+                    handler.handleSpringMvc(new NoResourceFoundException(HttpMethod.GET, "api/v1/nope"));
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(response.getBody().getStatus()).isEqualTo(404);
+            assertThat(response.getBody().getTitle()).isEqualTo("Not Found");
+            assertThat(response.getBody().getProperties()).containsEntry("requestId", "handler-test-404x");
+        } finally {
+            MDC.remove(RequestId.MDC_KEY);
+        }
+    }
+
+    @Test
+    void should_keep_the_405_and_its_allow_header() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleSpringMvc(new HttpRequestMethodNotSupportedException("POST", List.of("GET", "HEAD")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(response.getBody().getStatus()).isEqualTo(405);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.ALLOW)).contains("GET");
+    }
+
+    @Test
+    void should_keep_the_415_of_an_unsupported_media_type() {
+        ResponseEntity<ProblemDetail> response = handler.handleSpringMvc(
+                new HttpMediaTypeNotSupportedException(MediaType.TEXT_PLAIN, List.of(MediaType.APPLICATION_JSON)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        assertThat(response.getBody().getStatus()).isEqualTo(415);
+    }
+
+    @Test
+    void should_treat_a_servlet_exception_without_a_status_as_unexpected() {
+        ResponseEntity<ProblemDetail> response =
+                handler.handleSpringMvc(new jakarta.servlet.ServletException("SQL: select * from users"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertProblem(response.getBody(), HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
     @Test

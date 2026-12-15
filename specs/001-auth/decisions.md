@@ -74,8 +74,9 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 
 ### Q8 — JWT y secreto
 - **Decisión:** HS256 con `JWT_SECRET`. Claims: `sub` (userId), `iat`, `exp`, `iss=x-challenge`; el username no
-  va porque puede cambiar. Tolerancia de reloj de 30 s. La app no arranca si el secreto decodificado tiene
-  menos de 32 bytes.
+  va porque puede cambiar. Tolerancia de reloj de 30 s. El secreto se usa como string: la clave HMAC son sus
+  bytes UTF-8, no se decodifica de base64. La app no arranca si esos bytes son menos de 32 (`AuthProperties`
+  mide lo mismo que usa `JwtService`).
 - **(ingeniero)** Sin chequeo de `change-me`: rompería `cp .env.example .env && docker compose up`.
   `.env.example` lleva un secreto de dev largo marcado como solo para dev, y el README explica cómo generar uno
   para producción.
@@ -146,6 +147,9 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
   sin redirigir.
 - **(ingeniero)** `next` se valida: solo rutas internas que empiezan con `/` y no con `//`; si no, `/`. Test
   unitario, porque es un open redirect.
+- **(ingeniero)** También al arrancar: si el refresh inicial falla por red o 5xx, `AuthProvider` no pasa a
+  anónimo (la cookie puede seguir siendo válida) sino a un estado de error con el mensaje, su `requestId` y un
+  botón "Reintentar".
 - **Descartada:** desloguear ante cualquier falla del refresh (una caída momentánea desloguearía a todos).
 
 ### Q18 — Logout con otras pestañas abiertas
@@ -194,6 +198,49 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - **(ingeniero)** Test de backend para el caso del logout: 401 sin WARN.
 - **Descartada:** tratar cualquier token revocado como reuso (WARN falsos y revocaciones redundantes después de
   cada logout).
+
+### Q24 — Cookie borrada en todo 401 de refresh y un solo WARN por robo (ingeniero, Fase 6)
+- **Decisión:**
+  - todo 401 de `POST /auth/refresh` borra la cookie (`Set-Cookie` con `Max-Age=0`, header
+    `RefreshCookieCleared` declarado en el contrato con un commit `feat(api)` aparte): un token rechazado no
+    vuelve a servir nunca, así que el navegador no tiene por qué seguir mandándolo;
+  - el WARN `refresh token reuse detected` se loguea solo si `revokeActiveInFamily` revocó al menos un token.
+    Si un atacante presenta dos veces el mismo token robado, la segunda vez no queda nada activo en la familia
+    y no hay alarma nueva: un robo es un WARN, no uno por intento.
+- **Tests:** `AuthRefreshIT` y `AuthRefreshReuseIT` exigen la cookie borrada en cada 401;
+  `AuthRefreshReuseIT.should_warn_once_when_the_same_stolen_token_is_presented_twice`.
+- **Descartada:** loguear WARN en cada presentación de un token rotado (el mismo robo dispararía alertas
+  repetidas y ruidosas).
+
+## Hallazgos de implementación
+
+### H1 — Búsquedas sin distinguir mayúsculas: `lower()` y no `upper()` (T008)
+- **Hallazgo:** las queries derivadas de Spring Data con `IgnoreCase` (`existsByEmailIgnoreCase`, …) generan
+  `upper(email) = upper(?)`. Los índices únicos del esquema inicial son sobre `lower(email)` y `lower(username)`
+  (`users_email_lower_uk`, `users_username_lower_uk`), así que Postgres no los usaría y haría un seq scan.
+- **Decisión:** `UserRepository` mantiene los nombres de los métodos pero los declara con `@Query` y
+  `lower(x) = lower(:x)`, para que coincidan con las expresiones de los índices.
+- Lo propuso el agente en el 🔍 de esquema y entidades y lo aprobó el ingeniero; queda anotado para que 002 siga la
+  misma convención.
+- **Descartada:** índices nuevos sobre `upper(...)` (duplica índices y obliga a una migración más).
+
+### H2 — Solo HS256 al verificar el access token (T016)
+- **Hallazgo:** `Jwts.parser().verifyWith(key)` acepta cualquier algoritmo HMAC que la longitud de la clave
+  permita. Con un secreto de 48 bytes o más (el de `.env.example` lo es) un token HS384 firmado con la misma clave
+  también verificaba, aunque R3 fija HS256.
+- **Decisión:** `JwtService.verify` rechaza todo `alg` distinto de `HS256`.
+- **Prueba:** `JwtServiceTest.should_reject_a_token_signed_with_another_hmac_algorithm`. Mutante: con el chequeo
+  reemplazado por `if (false)` ese test falla; con el chequeo pasa.
+- Lo propuso el agente en el 🔍 de T016 y lo aprobó el ingeniero.
+
+### H3 — Token sin `sub` daba 500 (T016)
+- **Hallazgo:** un token bien firmado pero sin `sub` llegaba a `UUID.fromString(null)` y lanzaba
+  `NullPointerException`, que no captura el `catch` de `JwtException`/`IllegalArgumentException`: el filtro de
+  T056 lo habría convertido en un 500 en vez de un 401.
+- **Decisión:** `verify` devuelve vacío cuando falta `sub`.
+- **Prueba:** `JwtServiceTest.should_reject_a_token_without_subject`, visto en rojo (NPE) antes del arreglo.
+- Lo encontró el agente en el 🔍 de T016 y lo aprobó el ingeniero. `verify` sigue devolviendo `Optional<UUID>`:
+  el 401 no distingue entre vencido e inválido (ingeniero).
 
 ## Riesgos conocidos aceptados
 

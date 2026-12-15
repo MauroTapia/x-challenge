@@ -1,42 +1,56 @@
 import { screen } from '@testing-library/react'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { createApi } from '../api/client'
+import { tokenStore } from '../api/tokenStore'
+import { createAuthServer } from '../test/authServer'
+import { API } from '../test/handlers'
 import { renderWithProviders } from '../test/render'
+import { server } from '../test/server'
+import { AuthProvider } from './AuthProvider'
 import { ProtectedRoute } from './ProtectedRoute'
 
 function LoginProbe() {
   const location = useLocation()
-  return <p>login, from {(location.state as { from?: string } | null)?.from}</p>
+  return <p>login, next {new URLSearchParams(location.search).get('next')}</p>
 }
 
-function renderAt(route: string, isAuthenticated: boolean) {
+function renderAt(route: string) {
   return renderWithProviders(
-    <Routes>
-      <Route path="/login" element={<LoginProbe />} />
-      <Route
-        path="/u/:username"
-        element={
-          <ProtectedRoute isAuthenticated={isAuthenticated}>
-            <p>secret profile</p>
-          </ProtectedRoute>
-        }
-      />
-    </Routes>,
+    <AuthProvider api={createApi(API)}>
+      <Routes>
+        <Route path="/login" element={<LoginProbe />} />
+        <Route
+          path="/u/:username"
+          element={
+            <ProtectedRoute>
+              <p>secret profile</p>
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
+    </AuthProvider>,
     { route },
   )
 }
 
 describe('ProtectedRoute', () => {
-  it('redirects anonymous visitors to /login remembering the original path', () => {
-    renderAt('/u/mauro', false)
+  afterEach(() => tokenStore.set(null))
 
-    expect(screen.getByText('login, from /u/mauro')).toBeInTheDocument()
+  it('redirects anonymous visitors to /login with the original path in next', async () => {
+    renderAt('/u/mauro')
+
+    expect(await screen.findByText('login, next /u/mauro')).toBeInTheDocument()
     expect(screen.queryByText('secret profile')).not.toBeInTheDocument()
   })
 
-  it('renders the page for authenticated users', () => {
-    renderAt('/u/mauro', true)
+  it('renders the page for authenticated users', async () => {
+    const auth = createAuthServer()
+    server.use(...auth.handlers)
+    auth.signIn()
 
-    expect(screen.getByText('secret profile')).toBeInTheDocument()
+    renderAt('/u/mauro')
+
+    expect(await screen.findByText('secret profile')).toBeInTheDocument()
   })
 })
