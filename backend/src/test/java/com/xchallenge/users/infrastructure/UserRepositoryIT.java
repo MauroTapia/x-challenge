@@ -1,14 +1,17 @@
 package com.xchallenge.users.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.xchallenge.support.IntegrationTest;
 import com.xchallenge.users.domain.User;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
 class UserRepositoryIT extends IntegrationTest {
 
@@ -62,5 +65,32 @@ class UserRepositoryIT extends IntegrationTest {
                 .extracting(User::getId)
                 .isEqualTo(saved.getId());
         assertThat(users.findByEmailIgnoreCase("grace@example.com")).isEmpty();
+    }
+
+    // UserAccountService maps a lost registration race by these constraint names (research R2)
+    @Test
+    void should_report_the_email_index_name_when_an_email_is_taken_with_other_case() {
+        users.saveAndFlush(User.register("ada", "ada@example.com", "$2a$10$hash", "Ada", NOW));
+        User clash = User.register("grace", "ADA@example.com", "$2a$10$hash", "Grace", NOW);
+
+        assertThatThrownBy(() -> users.saveAndFlush(clash))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .cause()
+                .isInstanceOfSatisfying(
+                        ConstraintViolationException.class,
+                        e -> assertThat(e.getConstraintName()).isEqualTo("users_email_lower_uk"));
+    }
+
+    @Test
+    void should_report_the_username_index_name_when_a_username_is_taken_with_other_case() {
+        users.saveAndFlush(User.register("Ada", "ada@example.com", "$2a$10$hash", "Ada", NOW));
+        User clash = User.register("ADA", "grace@example.com", "$2a$10$hash", "Grace", NOW);
+
+        assertThatThrownBy(() -> users.saveAndFlush(clash))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .cause()
+                .isInstanceOfSatisfying(
+                        ConstraintViolationException.class,
+                        e -> assertThat(e.getConstraintName()).isEqualTo("users_username_lower_uk"));
     }
 }
