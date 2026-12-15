@@ -176,13 +176,13 @@ the same public request with no / valid / expired bearer → anonymous / user / 
 ### Tests
 
 - [X] T053 [P] [US5] `BT/auth/infrastructure/security/JwtAuthenticationFilterTest.java`: no header → anonymous; valid → principal; malformed/expired/wrong-signature → 401 Problem with `requestId`; `/api/v1/auth/**` skipped (research.md R6)
-- [ ] T054 [P] [US5] `BT/auth/OptionalAuthIT.java`: on `GET /api/v1/users/{username}` (any status the contract allows for an unknown user) no bearer and valid bearer pass the filter, expired bearer → 401; those `/users/{username}` exchanges are contract-validated. A test-only controller under `src/test` echoes the resolved `Viewer` to prove anonymous vs user; it is not in the contract, so its calls skip `contract.matches()`
+- [X] T054 [P] [US5] `BT/auth/OptionalAuthIT.java`: on `GET /api/v1/users/{username}` (any status the contract allows for an unknown user) no bearer and valid bearer pass the filter, expired bearer → 401; those `/users/{username}` exchanges are contract-validated. A test-only controller under `src/test` echoes the resolved `Viewer` to prove anonymous vs user; it is not in the contract, so its calls skip `contract.matches()`
 - [X] T055 [P] [US5] ArchUnit rule in `BT/architecture/ArchitectureTest.java`: no class outside `com.xchallenge.auth..` depends on `org.springframework.security..` (Q4); see it fail on a planted class before committing
 
 ### Implementation
 
 - [X] T056 [US5] 🔍 `BE/auth/infrastructure/security/JwtAuthenticationFilter.java` + `UserPrincipal.java`, registered in `SecurityConfig` before `UsernamePasswordAuthenticationFilter`; invalid token → `ProblemSecurityHandlers.commence`
-- [ ] T057 [US5] `BE/auth/infrastructure/security/ViewerArgumentResolver.java` + `AuthWebConfig.java` (`WebMvcConfigurer`) resolving `shared/web/Viewer`
+- [X] T057 [US5] `BE/auth/infrastructure/security/ViewerArgumentResolver.java` + `AuthWebConfig.java` (`WebMvcConfigurer`) resolving `shared/web/Viewer`
 
 **Checkpoint**: all five stories green.
 
