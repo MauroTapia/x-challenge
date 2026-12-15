@@ -82,19 +82,19 @@ returned token; registering again with a clashing email/username gives 409 with 
 
 ### Tests (write first, see them fail)
 
-- [ ] T022 [P] [US1] `BT/auth/AuthRegisterIT.java`: 201 + `Location: /api/v1/users/{username}` + `Set-Cookie` + body `UserSummary` (Q19); email clash ignoring case/spaces → 409 `errors[{email}]`; username clash ignoring case → 409 `errors[{username}]`, original capitalisation kept; both → both fields; 72-byte multibyte password → 400 `password`; blank `displayName` → 400; all validated against the contract
-- [ ] T023 [P] [US1] `BT/auth/AuthRegisterRaceIT.java`: two concurrent registrations with the same email → one 201, one 409 with the same body shape (Q22)
+- [X] T022 [P] [US1] `BT/auth/AuthRegisterIT.java`: 201 + `Location: /api/v1/users/{username}` + `Set-Cookie` + body `UserSummary` (Q19); email clash ignoring case/spaces → 409 `errors[{email}]`; username clash ignoring case → 409 `errors[{username}]`, original capitalisation kept; both → both fields; 72-byte multibyte password → 400 `password`; blank `displayName` → 400; all validated against the contract
+- [X] T023 [P] [US1] `BT/auth/AuthRegisterRaceIT.java`: two concurrent registrations with the same email → one 201, one 409 with the same body shape (Q22)
 - [X] T024 [P] [US1] `BT/auth/api/MaxUtf8BytesValidatorTest.java`: 72 ASCII bytes ok, 73 fail, 25 three-byte chars (75 bytes) fail
 - [X] T025 [P] [US1] `BT/users/application/UserAccountServiceTest.java`: pre-check reports both fields; `DataIntegrityViolationException` on `users_email_lower_uk` / `users_username_lower_uk` maps to the same `ConflictException` (research.md R2)
 
 ### Implementation
 
 - [X] T026 [P] [US1] `BE/auth/api/MaxUtf8Bytes.java` + `MaxUtf8BytesValidator.java` (research.md R9)
-- [ ] T027 [P] [US1] Records `BE/auth/api/RegisterRequest.java` (constraints from contract + `@MaxUtf8Bytes(72)` on password, narrowing data-model.md `User.passwordHash` input to ≤ 72 bytes) and `BE/auth/api/AuthResponse.java` (`user` = `UserSummary`-shaped record)
+- [X] T027 [P] [US1] Records `BE/auth/api/RegisterRequest.java` (constraints from contract + `@MaxUtf8Bytes(72)` on password, narrowing data-model.md `User.passwordHash` input to ≤ 72 bytes) and `BE/auth/api/AuthResponse.java` (`user` = `UserSummary`-shaped record)
 - [X] T028 [US1] 🔍 `BE/users/application/UserAccountService.java` + records `UserAccount`, `UserCredentials`: `register(...)` with pre-check and constraint mapping, `findCredentialsByEmail(...)`; writes data-model.md `User.email` normalised and `User.createdAt` from `Clock` (research.md R1, R2); `findCredentialsByEmail` is `@Transactional(readOnly = true)` (X.3)
 - [X] T029 [US1] 🔍 `BE/auth/application/RefreshTokenService.java` — `issue(userId)` only: new family, data-model.md `RefreshToken.expiresAt` = now + TTL, stores `RefreshToken.tokenHash`, returns the raw token
 - [X] T030 [US1] 🔍 `BE/auth/application/AuthService.java` — `register(...)`: BCrypt hash, `UserAccountService.register`, access token, refresh token; INFO `user registered userId=…` (Q21); ≤ 5 constructor dependencies (X.2)
-- [ ] T031 [US1] `BE/auth/api/AuthController.java` — `POST /api/v1/auth/register`: 201, `Location`, refresh cookie via `RefreshCookies`, body `AuthResponse`
+- [X] T031 [US1] `BE/auth/api/AuthController.java` — `POST /api/v1/auth/register`: 201, `Location`, refresh cookie via `RefreshCookies`, body `AuthResponse`
 
 **Checkpoint**: US1 tests green; the account exists and the token works on a protected path.
 
