@@ -147,6 +147,9 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
   sin redirigir.
 - **(ingeniero)** `next` se valida: solo rutas internas que empiezan con `/` y no con `//`; si no, `/`. Test
   unitario, porque es un open redirect.
+- **(ingeniero)** También al arrancar: si el refresh inicial falla por red o 5xx, `AuthProvider` no pasa a
+  anónimo (la cookie puede seguir siendo válida) sino a un estado de error con el mensaje, su `requestId` y un
+  botón "Reintentar".
 - **Descartada:** desloguear ante cualquier falla del refresh (una caída momentánea desloguearía a todos).
 
 ### Q18 — Logout con otras pestañas abiertas

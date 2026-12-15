@@ -146,4 +146,49 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
 
     expect(await screen.findByText('login page ?next=%2Fu%2Fada')).toBeInTheDocument()
   })
+
+  it('shows an error with a retry button, not the login page, when the start-up refresh cannot reach the server', async () => {
+    auth.signIn()
+    auth.state.refreshFailure = 'network'
+
+    renderAt('/u/ada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor')
+    expect(screen.queryByText(/login page/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+
+  it('shows the request id of a 5xx on start-up', async () => {
+    auth.signIn()
+    auth.state.refreshFailure = 503
+
+    renderAt('/u/ada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('(id: req-503-refresh)')
+  })
+
+  it('restores the session when the retry succeeds', async () => {
+    auth.signIn()
+    auth.state.refreshFailure = 'network'
+    renderAt('/u/ada')
+    await screen.findByRole('alert')
+
+    auth.state.refreshFailure = null
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText('profile of Ada Lovelace')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('goes to the login page when the retry finds the session gone', async () => {
+    auth.signIn()
+    auth.state.refreshFailure = 503
+    renderAt('/u/ada')
+    await screen.findByRole('alert')
+
+    auth.state.refreshFailure = 401
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText(/login page/)).toBeInTheDocument()
+  })
 })
