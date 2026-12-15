@@ -62,7 +62,7 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 - [X] T015 Test first `BT/auth/application/AuthPropertiesTest.java` (secret < 32 UTF-8 bytes fails start-up with a readable message; 32+ passes; TTLs bind), then `BE/auth/application/AuthProperties.java` `@ConfigurationProperties("app.auth")` `@Validated` record (research.md R3)
 - [ ] T016 🔍 Test first `BT/auth/infrastructure/security/JwtServiceTest.java` (issue/verify with fixed `Clock`; `sub`, `iat`, `exp`, `iss=x-challenge`; 30 s skew accepted, 31 s rejected; wrong issuer/signature/malformed rejected), then `BE/auth/infrastructure/security/JwtService.java` with jjwt (research.md R3)
 - [ ] T017 [P] 🔍 Test first `BT/auth/application/RefreshTokenGeneratorTest.java` (32 random bytes, Base64url 43 chars, SHA-256 hex 64 chars matches data-model.md `RefreshToken.tokenHash`), then `BE/auth/application/RefreshTokenGenerator.java` (research.md R4)
-- [ ] T018 [P] `BE/auth/api/RefreshCookies.java`: build set/clear `ResponseCookie` per research.md R10 using `AuthProperties.cookieSecure` and the refresh TTL + `BT/auth/api/RefreshCookiesTest.java` (attributes with `Secure` on and off; clear has `Max-Age=0`)
+- [X] T018 [P] `BE/auth/api/RefreshCookies.java`: build set/clear `ResponseCookie` per research.md R10 using `AuthProperties.cookieSecure` and the refresh TTL + `BT/auth/api/RefreshCookiesTest.java` (attributes with `Secure` on and off; clear has `Max-Age=0`)
 
 ### Frontend plumbing
 
