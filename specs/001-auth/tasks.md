@@ -116,7 +116,7 @@ logout twice (204 both) → refresh with that cookie fails; a second device stay
 ### Implementation
 
 - [X] T036 [US2] 🔍 `AuthService.login(...)`: `findCredentialsByEmail`, BCrypt match, dummy-hash match when the email is unknown (research.md R8); failure throws `UnauthorizedException` (`shared/error`) with "Invalid email or password"; INFO `login succeeded userId=…` / `login failed` without identifiers (Q21); `LoginRequest` record in `BE/auth/api/LoginRequest.java`
-- [ ] T037 [US2] 🔍 `RefreshTokenService.logout(raw)`: if the cookie's token exists, revoke every active token of its family with `LOGOUT`; never fails (Q2); INFO `logout userId=…`
+- [X] T037 [US2] 🔍 `RefreshTokenService.logout(raw)`: if the cookie's token exists, revoke every active token of its family with `LOGOUT`; never fails (Q2); INFO `logout userId=…`
 - [ ] T038 [US2] `AuthController`: `POST /auth/login` (200 + cookie) and `POST /auth/logout` (`@CookieValue(required=false)`, 204 + clear cookie)
 - [ ] T039 [US2] 🔍 `BE/auth/infrastructure/security/SecurityConfig.java`: `POST /auth/logout` permitAll; `GET /api/v1/tweets/*` public (research.md R7); CORS `allowedHeaders` + `X-Request-Id`, `exposedHeaders` `X-Request-Id`, `Location`. The `getTweet` and CORS items are not about login/logout; they live here so `SecurityConfig` is touched once before T056
 - [X] T040 [US2] `FE/api/session/logout.ts` + `FE/api/session/broadcast.ts` (research.md R12)
