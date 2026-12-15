@@ -141,7 +141,7 @@ the access token, fire 3 requests at once → 1 refresh, 3 successes.
 
 ### Implementation
 
-- [ ] T046 [US3] 🔍 `RefreshTokenService.rotate(raw)` returning `RotationResult` (`BE/auth/application/RotationResult.java`): conditional update; on 1 row issue the successor in the same family; on 0 rows classify missing/expired → `Rejected` (research.md R5; reuse branch in T052)
+- [X] T046 [US3] 🔍 `RefreshTokenService.rotate(raw)` returning `RotationResult` (`BE/auth/application/RotationResult.java`): conditional update; on 1 row issue the successor in the same family; on 0 rows classify missing/expired → `Rejected` (research.md R5; reuse branch in T052)
 - [ ] T047 [US3] `AuthController` `POST /auth/refresh`: on `Rotated` 200 + new cookie; on `Rejected` throw `UnauthorizedException` (`shared/error`) **after** the service call returns (research.md R5)
 - [X] T048 [US3] `FE/api/session/safeNext.ts`
 - [ ] T049 [US3] `FE/api/session/refreshCoordinator.ts` (`refreshOnce()` inside `withAuthLock`) and the 401 handling with clone-and-replay in `FE/api/client.ts` (research.md R12)

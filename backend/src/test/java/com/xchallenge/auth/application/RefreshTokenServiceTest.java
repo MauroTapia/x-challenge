@@ -2,6 +2,7 @@ package com.xchallenge.auth.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -97,5 +98,82 @@ class RefreshTokenServiceTest {
         service.logout("");
 
         verifyNoInteractions(tokens);
+    }
+
+    // --- rotate (research R5; data-model.md "Presenting a token") ------------------------------------------
+
+    @Test
+    void should_rotate_an_active_token_into_a_successor_of_the_same_family() {
+        UUID family = UUID.randomUUID();
+        String raw = generator.newToken();
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(1);
+        when(tokens.findByTokenHash(generator.hash(raw)))
+                .thenReturn(
+                        Optional.of(RefreshToken.issue(USER, family, generator.hash(raw), NOW.plusSeconds(60), NOW)));
+        when(tokens.save(any(RefreshToken.class))).thenAnswer(call -> call.getArgument(0));
+
+        RotationResult result = service.rotate(raw);
+
+        assertThat(result).isInstanceOfSatisfying(RotationResult.Rotated.class, rotated -> {
+            assertThat(rotated.userId()).isEqualTo(USER);
+            assertThat(rotated.refreshToken()).isNotEqualTo(raw).matches("^[A-Za-z0-9_-]{43}$");
+        });
+        ArgumentCaptor<RefreshToken> successor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(tokens).save(successor.capture());
+        assertThat(successor.getValue().getFamilyId()).isEqualTo(family);
+        assertThat(successor.getValue().getExpiresAt()).isEqualTo(NOW.plus(Duration.ofDays(7)));
+    }
+
+    @Test
+    void should_reject_without_touching_the_database_when_there_is_no_cookie() {
+        assertThat(service.rotate(null)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.MISSING));
+        assertThat(service.rotate(" ")).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.MISSING));
+        verifyNoInteractions(tokens);
+    }
+
+    @Test
+    void should_classify_an_unknown_token() {
+        when(tokens.rotateIfActive(any(), eq(NOW))).thenReturn(0);
+        when(tokens.findByTokenHash(any())).thenReturn(Optional.empty());
+
+        assertThat(service.rotate("unknown")).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.UNKNOWN));
+        verify(tokens, never()).save(any());
+    }
+
+    @Test
+    void should_classify_an_active_but_expired_token() {
+        String raw = generator.newToken();
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(0);
+        when(tokens.findByTokenHash(generator.hash(raw)))
+                .thenReturn(Optional.of(
+                        RefreshToken.issue(USER, UUID.randomUUID(), generator.hash(raw), NOW, NOW.minusSeconds(60))));
+
+        assertThat(service.rotate(raw)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.EXPIRED));
+        verify(tokens, never()).save(any());
+    }
+
+    @Test
+    void should_classify_a_revoked_token() {
+        String raw = generator.newToken();
+        when(tokens.rotateIfActive(generator.hash(raw), NOW)).thenReturn(0);
+        when(tokens.findByTokenHash(generator.hash(raw))).thenReturn(Optional.of(revoked(raw, RevokedReason.LOGOUT)));
+
+        assertThat(service.rotate(raw)).isEqualTo(new RotationResult.Rejected(RotationResult.Reason.REVOKED));
+        verify(tokens, never()).save(any());
+        verify(tokens, never()).revokeActiveInFamily(any(), any(), any());
+    }
+
+    @Test
+    void should_not_reveal_the_new_token_in_its_string_form() {
+        assertThat(new RotationResult.Rotated(USER, "secret-successor-token").toString())
+                .doesNotContain("secret-successor-token");
+    }
+
+    /** A token as the database returns it after a revocation (the entity has no mutators). */
+    private RefreshToken revoked(String raw, RevokedReason reason) {
+        RefreshToken token = RefreshToken.issue(USER, UUID.randomUUID(), generator.hash(raw), NOW.plusSeconds(60), NOW);
+        org.springframework.test.util.ReflectionTestUtils.setField(token, "revokedAt", NOW.minusSeconds(1));
+        org.springframework.test.util.ReflectionTestUtils.setField(token, "revokedReason", reason);
+        return token;
     }
 }
