@@ -59,7 +59,7 @@ Presenting a token (refresh endpoint):
 
 Logout: every active token of the cookie's family → `LOGOUT`; 204 whatever the state (Q2).
 
-## Migration — `V2026_12_15_1000__refresh_token_family.sql` (new)
+## Migration — `V2026_12_14_2230__refresh_token_family.sql` (new)
 
 - `ALTER TABLE refresh_tokens ADD COLUMN family_id UUID NOT NULL` (table is empty everywhere, R13).
 - `ADD COLUMN revoked_reason VARCHAR(16)`.

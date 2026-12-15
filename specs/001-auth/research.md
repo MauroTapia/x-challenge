@@ -144,7 +144,7 @@ the remaining **technical** unknowns of the plan. Format: Decision · Rationale 
 
 ## R13 — Migration (Q1, Q23)
 
-- **Decision:** `V2026_12_15_1000__refresh_token_family.sql`: `family_id UUID NOT NULL`, `revoked_reason
+- **Decision:** `V2026_12_14_2230__refresh_token_family.sql`: `family_id UUID NOT NULL`, `revoked_reason
   VARCHAR(16)` with `CHECK (revoked_reason IN ('ROTATED','LOGOUT','REUSE'))`, `CHECK ((revoked_at IS NULL) =
   (revoked_reason IS NULL))`, index on `family_id`. No default for `family_id`: the table is empty on every
   environment (no auth code has shipped).

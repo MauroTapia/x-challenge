@@ -49,7 +49,7 @@ from `cp .env.example .env && docker compose up`
 | V Errors | Only typed exceptions: new `UnauthorizedException` (401 for login/refresh, V.3) and `ConflictException` with `errors` (small commits in shared); filter 401s via `ProblemSecurityHandlers` with `requestId` |
 | VI Pagination | N/A (no list endpoint) |
 | VII Idempotent social | N/A; logout idempotent per XII.5 |
-| VIII Flyway | New file `V2026_12_15_1000__refresh_token_family.sql`; initial migration untouched |
+| VIII Flyway | New file `V2026_12_14_2230__refresh_token_family.sql`; initial migration untouched |
 | IX YAGNI | No email verification, reset, rate limit, absolute session cap, token purge (documented risks) |
 | X.1 Dependency direction | Spring Data repos in `infrastructure` used by `application`; JWT/crypto adapters in `auth/infrastructure` |
 | X.2 ≤ 5 deps | `AuthService` (UserAccountService, PasswordEncoder, RefreshTokenService, JwtService, Clock) = 5; split if it grows |
@@ -94,7 +94,7 @@ contracts/openapi.yaml                       # commits A and B
 .env.example                                 # long dev-only JWT_SECRET, COOKIE_SECURE
 backend/src/main/resources/
 ├── application.yml                          # app.jwt.* → app.auth.* (+ cookie-secure)
-└── db/migration/V2026_12_15_1000__refresh_token_family.sql
+└── db/migration/V2026_12_14_2230__refresh_token_family.sql
 backend/src/main/java/com/xchallenge/
 ├── shared/
 │   ├── config/ClockConfig.java              # Clock bean (X.4)
