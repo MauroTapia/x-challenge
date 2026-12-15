@@ -126,7 +126,7 @@ class AuthRegisterIT extends IntegrationTest {
 
     @Test
     void should_reject_a_password_over_72_bytes_even_if_under_72_characters() throws Exception {
-        String password = "€".repeat(25); // 25 characters, 75 bytes
+        String password = "€".repeat(30); // 30 characters, 90 bytes (spec.md US1 scenario 5)
 
         register("ada" + DOMAIN, password, "Ada_L", "Ada")
                 .andExpect(status().isBadRequest())
