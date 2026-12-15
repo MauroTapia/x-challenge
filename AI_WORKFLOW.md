@@ -86,3 +86,46 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   respeta su status y sus headers (`Allow` en el 405) y suma `title` y `requestId`. `SpringMvcErrorsIT` cubre
   404, 405 y 415 (vistos en rojo con 500); el test de `getTweet` ahora exige 404.
 - **Lección**: un catch-all necesita un test que pruebe qué **no** debe atrapar.
+
+### 2026-12-15 — 001-auth: implementación (`/speckit-implement`, PR #2)
+- **Delegado**: las 64 tareas de `specs/001-auth/tasks.md`, en la worktree `001-auth`, test primero y un commit por
+  tarea o grupo chico. El agente frenó al final de cada fase (diff + `./mvnw verify` + `npm test`) y antes de
+  commitear cada tarea 🔍 (passwords, tokens, autorización, migración, `SecurityConfig`), que el ingeniero revisó
+  línea por línea.
+- **Lo que cambió el ingeniero en las revisiones 🔍**:
+  - la migración pasó de `V2026_12_15_1000` a `V2026_12_14_2230`: un timestamp en el futuro rompe el orden de
+    Flyway frente a las migraciones de otras lanes;
+  - pidió `RefreshTokenRepositoryIT` para las queries `@Modifying` de rotación y revocación, visto en rojo con las
+    guardas del `WHERE` quitadas;
+  - `JwtService.verify` se queda con `Optional<UUID>`: el 401 no distingue vencido de inválido;
+  - **Q24**: todo 401 de refresh borra la cookie (con su `feat(api)` previo) y el WARN de reuso solo sale si se
+    revocó algo, así que el mismo token robado presentado dos veces da una sola alarma;
+  - si el refresh del arranque falla por red o 5xx, `AuthProvider` muestra un error con "Reintentar" en vez de
+    mandar a `/login` con una cookie quizá válida (agregado a Q17);
+  - en shared: el arreglo del 500 de los errores de Spring MVC (ver la entrada anterior) y
+    `ContractValidator.responseMatches()`, para que los tests de 400 también validen la respuesta contra el contrato;
+  - correcciones de las specs: el escenario 5 de US1 era imposible de cumplir (8 caracteres no llegan a 72 bytes),
+    el texto de T004 contradecía data-model.md y faltaba una tarea para los asserts de `AuthLogoutIT` que
+    necesitaban `/auth/refresh` (T064).
+- **Lo que encontró el agente y el ingeniero aprobó** (anotado en `decisions.md`, H1–H3):
+  - H1: las queries `IgnoreCase` de Spring Data usan `upper()` y no aprovechan los índices `lower(...)`;
+  - H2: `verifyWith(key)` aceptaba HS384 con un secreto de 48 bytes o más; se fija HS256 (probado con un mutante);
+  - H3: un token sin `sub` daba un NPE que terminaba en 500; visto en rojo antes del arreglo.
+- **Errores del agente que atraparon los tests**:
+  - `rotate` leía el reloj dos veces, y `revoked_at` del token viejo no coincidía con `created_at` del sucesor;
+    lo detectó `AuthRefreshIT`;
+  - un test de `toString` buscaba la palabra `"access"`, que también es parte del nombre del campo
+    `accessToken=***`;
+  - una corrida "en rojo" falló por una migración vieja que seguía en `target/`, no por el test: se repitió con
+    `clean` antes de darla por válida.
+- **Cómo se verificó que los tests prueban algo**: además de verlos en rojo antes de implementar, mutantes a
+  mano: sin las guardas del `UPDATE` (rotación doble), sin el pin de HS256, sin registrar el filtro JWT, con un
+  WARN incondicional, sin lock compartido entre pestañas (caso de control en `twoTabs.test.ts`), una clase
+  plantada para la regla ArchUnit y dos fugas plantadas para `AuthLoggingIT` (en una worktree aparte).
+- **Del grill**: las decisiones marcadas "(ingeniero)" en `specs/001-auth/decisions.md` son agregados del
+  ingeniero a lo que propuso la IA (reglas del refresh en el front, CHECK de consistencia de la migración, test de
+  logout sin WARN, validación de `next`, entre otros).
+- **Fuera de lane, en commits propios**: contrato (dos `feat(api)`), `shared/config/ClockConfig`,
+  `shared/error` (`ConflictException` con `errors[]`, el fix del 500), `shared/web/Viewer`, `ContractValidator`,
+  `SecurityConfig`, `@ConfigurationPropertiesScan` en `XChallengeApplication`, `docker-compose.yml`
+  (`COOKIE_SECURE`) y `docs/orca-lanes.md` (frontend-shell valida `next` con `safeNext`).
