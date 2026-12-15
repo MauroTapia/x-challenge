@@ -66,7 +66,7 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 
 ### Frontend plumbing
 
-- [ ] T019 [P] Test first `FE/api/session/withAuthLock.test.ts` (uses `navigator.locks.request('auth-refresh', …)` when present; otherwise in-tab mutex serialises two calls and `console.warn` fires once), then `FE/api/session/withAuthLock.ts` (research.md R12, Q15)
+- [X] T019 [P] Test first `FE/api/session/withAuthLock.test.ts` (uses `navigator.locks.request('auth-refresh', …)` when present; otherwise in-tab mutex serialises two calls and `console.warn` fires once), then `FE/api/session/withAuthLock.ts` (research.md R12, Q15)
 - [ ] T020 [P] Test first `FE/api/client.test.ts` (every request carries a fresh `X-Request-Id` UUID; bearer added only on non-`/auth/*` paths), then update `authMiddleware` in `FE/api/client.ts` (XI.7, research.md R6)
 
 - [ ] T021 [P] Test first `FE/api/formatApiError.test.ts` (an `ApiError` with a Problem shows its `detail` or `title` plus "(id: <requestId>)"; without a Problem, a generic message and no id; a network `TypeError`, a generic connection message), then `FE/api/formatApiError.ts` (XI.7, FR-024); screens in `frontend-shell` use it
