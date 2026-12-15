@@ -47,8 +47,8 @@ green after each. Shared-file tasks (outside lane `001-auth`) are their own comm
 - [X] T006 🔍 Migration `backend/src/main/resources/db/migration/V2026_12_14_2230__refresh_token_family.sql` adding data-model.md `RefreshToken.familyId` and `RefreshToken.revokedReason` with both checks and the family index, exactly as listed in data-model.md "Migration"
 - [X] T007 [P] 🔍 Entity `BE/users/domain/User.java` mapping data-model.md `User.id` (`@UuidGenerator`, generated in the app), `User.username`, `User.email`, `User.passwordHash`, `User.displayName`, `User.bio`, `User.createdAt`; factory `User.register(...)` applies the trim/lowercase of `User.email` and the trim of `User.displayName`; no Lombok, no setters for email/password
 - [X] T008 [P] `BE/users/infrastructure/UserRepository.java` (Spring Data) with the three queries of T004
-- [ ] T009 [P] 🔍 Entity `BE/auth/domain/RefreshToken.java` + enum `BE/auth/domain/RevokedReason.java` mapping data-model.md `RefreshToken.id`, `RefreshToken.userId` (plain UUID), `RefreshToken.familyId`, `RefreshToken.tokenHash`, `RefreshToken.expiresAt`, `RefreshToken.revokedAt`, `RefreshToken.revokedReason` (`@Enumerated(STRING)`), `RefreshToken.createdAt`
-- [ ] T010 [P] `BE/auth/infrastructure/RefreshTokenRepository.java`: `findByTokenHash`, `@Modifying` conditional rotate update and family-revoke update per research.md R5 (queries only; logic in T046 and T052)
+- [X] T009 [P] 🔍 Entity `BE/auth/domain/RefreshToken.java` + enum `BE/auth/domain/RevokedReason.java` mapping data-model.md `RefreshToken.id`, `RefreshToken.userId` (plain UUID), `RefreshToken.familyId`, `RefreshToken.tokenHash`, `RefreshToken.expiresAt`, `RefreshToken.revokedAt`, `RefreshToken.revokedReason` (`@Enumerated(STRING)`), `RefreshToken.createdAt`
+- [X] T010 [P] `BE/auth/infrastructure/RefreshTokenRepository.java`: `findByTokenHash`, `@Modifying` conditional rotate update and family-revoke update per research.md R5 (queries only; logic in T046 and T052)
 
 ### Shared touches (separate commits, outside the lane)
 
