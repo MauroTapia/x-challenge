@@ -195,6 +195,18 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - **Descartada:** tratar cualquier token revocado como reuso (WARN falsos y revocaciones redundantes después de
   cada logout).
 
+## Hallazgos de implementación
+
+### H1 — Búsquedas sin distinguir mayúsculas: `lower()` y no `upper()` (T008)
+- **Hallazgo:** las queries derivadas de Spring Data con `IgnoreCase` (`existsByEmailIgnoreCase`, …) generan
+  `upper(email) = upper(?)`. Los índices únicos del esquema inicial son sobre `lower(email)` y `lower(username)`
+  (`users_email_lower_uk`, `users_username_lower_uk`), así que Postgres no los usaría y haría un seq scan.
+- **Decisión:** `UserRepository` mantiene los nombres de los métodos pero los declara con `@Query` y
+  `lower(x) = lower(:x)`, para que coincidan con las expresiones de los índices.
+- Lo propuso el agente en el 🔍 de esquema y entidades y lo aprobó el ingeniero; queda anotado para que 002 siga la
+  misma convención.
+- **Descartada:** índices nuevos sobre `upper(...)` (duplica índices y obliga a una migración más).
+
 ## Riesgos conocidos aceptados
 
 - Sesión deslizante sin tope absoluto (Q9).
