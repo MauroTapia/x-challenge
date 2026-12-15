@@ -84,12 +84,12 @@ returned token; registering again with a clashing email/username gives 409 with 
 
 - [ ] T022 [P] [US1] `BT/auth/AuthRegisterIT.java`: 201 + `Location: /api/v1/users/{username}` + `Set-Cookie` + body `UserSummary` (Q19); email clash ignoring case/spaces → 409 `errors[{email}]`; username clash ignoring case → 409 `errors[{username}]`, original capitalisation kept; both → both fields; 72-byte multibyte password → 400 `password`; blank `displayName` → 400; all validated against the contract
 - [ ] T023 [P] [US1] `BT/auth/AuthRegisterRaceIT.java`: two concurrent registrations with the same email → one 201, one 409 with the same body shape (Q22)
-- [ ] T024 [P] [US1] `BT/auth/api/MaxUtf8BytesValidatorTest.java`: 72 ASCII bytes ok, 73 fail, 25 three-byte chars (75 bytes) fail
+- [X] T024 [P] [US1] `BT/auth/api/MaxUtf8BytesValidatorTest.java`: 72 ASCII bytes ok, 73 fail, 25 three-byte chars (75 bytes) fail
 - [ ] T025 [P] [US1] `BT/users/application/UserAccountServiceTest.java`: pre-check reports both fields; `DataIntegrityViolationException` on `users_email_lower_uk` / `users_username_lower_uk` maps to the same `ConflictException` (research.md R2)
 
 ### Implementation
 
-- [ ] T026 [P] [US1] `BE/auth/api/MaxUtf8Bytes.java` + `MaxUtf8BytesValidator.java` (research.md R9)
+- [X] T026 [P] [US1] `BE/auth/api/MaxUtf8Bytes.java` + `MaxUtf8BytesValidator.java` (research.md R9)
 - [ ] T027 [P] [US1] Records `BE/auth/api/RegisterRequest.java` (constraints from contract + `@MaxUtf8Bytes(72)` on password, narrowing data-model.md `User.passwordHash` input to ≤ 72 bytes) and `BE/auth/api/AuthResponse.java` (`user` = `UserSummary`-shaped record)
 - [ ] T028 [US1] 🔍 `BE/users/application/UserAccountService.java` + records `UserAccount`, `UserCredentials`: `register(...)` with pre-check and constraint mapping, `findCredentialsByEmail(...)`; writes data-model.md `User.email` normalised and `User.createdAt` from `Clock` (research.md R1, R2); `findCredentialsByEmail` is `@Transactional(readOnly = true)` (X.3)
 - [ ] T029 [US1] 🔍 `BE/auth/application/RefreshTokenService.java` — `issue(userId)` only: new family, data-model.md `RefreshToken.expiresAt` = now + TTL, stores `RefreshToken.tokenHash`, returns the raw token
