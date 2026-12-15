@@ -619,10 +619,11 @@ export interface operations {
                     "application/json": components["schemas"]["AuthResponse"];
                 };
             };
-            /** @description Missing, unknown, expired or revoked refresh token. Reuse of a rotated token also revokes its whole session family. */
+            /** @description Missing, unknown, expired or revoked refresh token. Reuse of a rotated token also revokes its whole session family. The refresh cookie is cleared, since it can no longer be used. */
             401: {
                 headers: {
                     "X-Request-Id": components["headers"]["RequestId"];
+                    "Set-Cookie": components["headers"]["RefreshCookieCleared"];
                     [name: string]: unknown;
                 };
                 content: {

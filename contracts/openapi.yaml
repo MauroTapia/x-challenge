@@ -127,9 +127,10 @@ paths:
         '401':
           description: >-
             Missing, unknown, expired or revoked refresh token. Reuse of a rotated token also revokes its whole
-            session family.
+            session family. The refresh cookie is cleared, since it can no longer be used.
           headers:
             X-Request-Id: { $ref: '#/components/headers/RequestId' }
+            Set-Cookie: { $ref: '#/components/headers/RefreshCookieCleared' }
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
