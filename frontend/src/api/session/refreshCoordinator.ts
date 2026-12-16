@@ -6,6 +6,7 @@ import type { AuthResponse, LoginRequest, RegisterRequest } from '../types'
 import { AUTH_TIMEOUT_MS, lockedWithin } from './authTimeout'
 import { broadcastLogout } from './broadcast'
 import { closeSessionOnServer, wait, type Wait } from './logout'
+import { pendingLogout } from './pendingLogout'
 import { withAuthLock, type AuthLock } from './withAuthLock'
 
 export type SessionUser = AuthResponse['user']
@@ -50,7 +51,8 @@ export interface RefreshCoordinator {
   register(account: RegisterRequest): Promise<void>
   /**
    * Signs out (007, Q8, Q16). This tab and the others, at once; then the server, with retries. Rejects if the server could
-   * not be told: the cookie may still open the session on a reload. Can be called again, with no session open here.
+   * not be told: the logout stays pending, and the next renewal in this browser finishes it instead of opening the
+   * session again. Can be called again, with no session open here.
    */
   logout(): Promise<void>
   /** Id of the user whose session is open on this tab; null if there is none. */
@@ -114,6 +116,13 @@ export function createRefreshCoordinator(
       throw new SessionExpiredError()
     }
     stopIfSignedOut()
+    if (pendingLogout.exists()) {
+      // Someone signed out and the page went away before the server knew: the cookie must not open that session again.
+      // If this fails, it is thrown like any other failed renewal, and the logout stays pending.
+      await closeSession(signal)
+      rejected()
+      throw new SessionExpiredError()
+    }
     const { data, error, response } = await client.POST('/auth/refresh', { signal })
     stopIfSignedOut()
     if (data) {
@@ -127,9 +136,16 @@ export function createRefreshCoordinator(
     throw new ApiError(response.status, error)
   }
 
+  /** Closes the session of the cookie. Runs inside the lock. */
+  async function closeSession(signal: AbortSignal) {
+    await closeSessionOnServer(client, signal, pause)
+    pendingLogout.clear()
+  }
+
   /** Runs inside the lock, so the cookie and the token in memory always belong to the same session. */
   function open({ data, error, response }: { data?: AuthResponse; error?: unknown; response: Response }) {
     if (!data) throw new ApiError(response.status, error)
+    pendingLogout.clear() // the cookie is now the one of this session, which nobody has asked to close
     accept(data)
   }
 
@@ -152,11 +168,12 @@ export function createRefreshCoordinator(
         open(await client.POST('/auth/register', { body: account, signal })),
       ),
     async logout() {
+      pendingLogout.mark()
       end('logout')
       broadcastLogout()
       await lockedWithin(lock, timeoutMs, async (signal) => {
         try {
-          await closeSessionOnServer(client, signal, pause)
+          await closeSession(signal)
         } finally {
           // Again, before anyone else gets the lock: a tab that started after the first one may have renewed the session
           // before this call got its turn.

@@ -99,15 +99,24 @@ Alcance pedido: pantallas de login y registro, layout con navegación y logout, 
 
 ### Q16 — Logout que falla en el servidor
 - **Decisión:** dos reintentos automáticos (XIII lo permite para logout) y, si sigue fallando, un aviso en `/login`
-  con "Reintentar". La cookie sigue viva y una recarga volvería a entrar, lo que importa en una computadora
-  compartida.
+  con "Reintentar". La cookie sigue viva en el servidor, lo que importa en una computadora compartida.
 - **Riesgo aceptado (ingeniero):** "Reintentar" cierra la sesión que tenga el navegador **en ese momento**. Si el primer
   intento falló y después alguien entró en otra pestaña, cierra esa: la cookie es una sola y los login no se anuncian
   entre pestañas (Q18 de 001). Se acepta porque falla del lado seguro: cierra de más, nunca deja una sesión abierta.
-- **Riesgo aceptado (ingeniero, 2026-12-16):** si la pestaña se cierra apenas se hace clic en "Cerrar sesión", el request
-  puede no salir: la cookie sigue viva y abre la sesión otra vez, sin aviso. Este falla del lado inseguro y pesa en una
-  computadora compartida. La alternativa era mostrar "Cerrando sesión…" hasta que el request salga, con un tope
-  (cambia Q8). Medición en `review-notes.md`.
+- **Corrección (ingeniero, 2026-12-16): el logout sobrevive a que la página se vaya.**
+  - **Problema:** el request espera el lock de sesión. Si la pestaña navegaba o se cerraba antes de que saliera, el servidor
+    no se enteraba y la cookie volvía a abrir la sesión. `keepalive` no alcanza: protege un request que ya salió.
+  - **Decisión:** el clic guarda en `localStorage`, en el momento, una marca de logout pendiente
+    (`src/api/session/pendingLogout.ts`). Toda renovación la mira dentro del lock: si está, primero cierra la sesión en el
+    servidor y no la abre. La marca se borra cuando el servidor confirma o cuando alguien inicia sesión.
+  - **Si el servidor no responde**, la renovación falla como cualquier otra ("Reintentar") y la marca queda: la app no
+    vuelve a abrir esa sesión.
+  - **Queda:** si la pestaña se cierra y nadie vuelve a abrir la app, el servidor acepta esa cookie hasta que venza. Si el
+    navegador bloquea `localStorage`, vale lo de antes.
+  - **Descartadas:** mostrar "Cerrando sesión…" hasta que salga el request (cambia Q8 y no cubre cerrar la pestaña);
+    mandarlo sin esperar el lock (reabre H2).
+  - **Tests:** `logout.test.ts` y `e2e/auth.spec.ts`, que navega y que cierra la pestaña justo después del clic. Vistos en
+    rojo en Chromium.
 - **Descartada:** ignorar el error.
 
 ### Q17 — Sesión vencida

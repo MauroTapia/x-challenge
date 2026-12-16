@@ -13,7 +13,7 @@ export function SessionNotice() {
   )
 }
 
-/** 007, Q16. This tab is signed out, but the cookie still opens the session: it matters on a shared computer. */
+/** 007, Q16. The app will not open the session again, but the server still accepts its cookie until it is told. */
 function LogoutFailed() {
   const { logout } = useAuth()
   const [retrying, setRetrying] = useState(false)
@@ -27,8 +27,8 @@ function LogoutFailed() {
   return (
     <div role="alert" className="space-y-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
       <p>
-        No pudimos cerrar tu sesión en el servidor. Si alguien recarga esta página en este navegador, podría volver a
-        entrar con tu cuenta.
+        No pudimos cerrar tu sesión en el servidor. Vamos a volver a intentarlo cuando se abra la app en este navegador.
+        Si la computadora es compartida, reintentá antes de irte.
       </p>
       <button
         type="button"

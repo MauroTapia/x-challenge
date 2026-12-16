@@ -28,7 +28,7 @@ export const wait: Wait = (ms, signal) =>
 export async function closeSessionOnServer(client: Client<paths>, signal: AbortSignal, pause: Wait): Promise<void> {
   for (let failures = 0; ; failures++) {
     try {
-      // keepalive: the user is already signed out on screen, and may reload or close the tab before this is done.
+      // keepalive: the page may go away before this is done. It only helps once the request is out: see pendingLogout.
       const { error, response } = await client.POST('/auth/logout', { signal, keepalive: true })
       if (!response.ok) throw new ApiError(response.status, error)
       return

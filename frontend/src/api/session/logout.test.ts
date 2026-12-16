@@ -9,7 +9,7 @@ import { ApiError } from '../errors'
 import { tokenStore } from '../tokenStore'
 import { AuthTimeoutError } from './authTimeout'
 import { wait } from './logout'
-import type { SessionListener, SessionOptions } from './refreshCoordinator'
+import { SessionExpiredError, type SessionListener, type SessionOptions } from './refreshCoordinator'
 import { createAuthLock } from './withAuthLock'
 
 const BOB_LOGIN = { email: 'bob@example.com', password: BOB_PASSWORD }
@@ -233,6 +233,75 @@ describe('logout on the server (007, Q16)', () => {
     await expect(session.logout()).rejects.toBeInstanceOf(AuthTimeoutError)
 
     expect(auth.state.calls.logout).toBe(1)
+  })
+})
+
+describe('a logout whose page was left before its request went out (007, Q16)', () => {
+  /** Signed in, then signed out on a page that goes away while the logout waits for its turn. */
+  async function interruptedLogout() {
+    let gone = false
+    const tab = await signedInTab({ lock: (fn) => (gone ? new Promise(() => undefined) : fn()) })
+    gone = true
+    void tab.session.logout()
+    expect(auth.state.calls.logout).toBe(0)
+  }
+
+  it('is finished by the next page, which does not open the session again', async () => {
+    await interruptedLogout()
+    const renewals = auth.state.calls.refresh
+    const next = openTab()
+
+    await expect(next.session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+
+    expect(next.changes).toEqual([[null, null]])
+    expect(auth.state.calls.refresh).toBe(renewals)
+    expect(auth.state.current).toBeNull()
+    expect(auth.jar.cookie).toBeNull()
+  })
+
+  it('stays pending while the server cannot be told, and the session stays closed', async () => {
+    await interruptedLogout()
+    auth.failNext('logout', 500)
+    await expect(openTab().session.refreshOnce()).rejects.toBeInstanceOf(ApiError)
+    expect(tokenStore.get()).toBeNull()
+    expect(auth.state.current).not.toBeNull()
+
+    await expect(openTab().session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+
+    expect(auth.state.current).toBeNull()
+  })
+
+  it('is over once someone signs in: their session survives a reload', async () => {
+    await interruptedLogout()
+    await openTab().session.login(BOB_LOGIN)
+
+    const reloaded = openTab()
+    await reloaded.session.refreshOnce()
+
+    expect(reloaded.changes).toEqual([[BOB, null]])
+  })
+
+  it('is not left pending by a logout that reached the server', async () => {
+    const tab = await signedInTab()
+    await tab.session.logout()
+    auth.signIn(BOB)
+
+    const reloaded = openTab()
+    await reloaded.session.refreshOnce()
+
+    expect(reloaded.changes).toEqual([[BOB, null]])
+  })
+
+  it('works as before where the browser does not let us store anything', async () => {
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const tab = await signedInTab()
+
+    await tab.session.logout()
+
+    expect(auth.state.current).toBeNull()
+    blocked.mockRestore()
   })
 })
 

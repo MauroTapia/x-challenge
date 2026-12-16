@@ -32,7 +32,7 @@ describe('SessionNotice on the sign-in page', () => {
     it('says so and why it matters, next to a form that works', async () => {
       const view = await failedLogout()
 
-      expect(screen.getByRole('alert')).toHaveTextContent(/recarg/)
+      expect(screen.getByRole('alert')).toHaveTextContent(/computadora es compartida/)
       await view.expectUrl('/login')
       expect(screen.getByLabelText('Email')).toBeInTheDocument()
     })

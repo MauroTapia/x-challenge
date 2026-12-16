@@ -17,9 +17,10 @@ Una entrada por tarea 🔍 desde T008, y todo lo que decidí sin consultarte. T0
   primera versión del test, porque la página de prueba leía la sesión; la cambié por una que no.
 - **Consecuencia que ya aceptaste (R4):** al vencer la sesión se pierde lo que estaba a medio escribir.
 
-## Para decidir: un logout se puede perder si la pestaña se cierra enseguida
+## Resuelto: un logout se podía perder si la pestaña se cerraba enseguida
 
-**Decidido (ingeniero, 2026-12-16): opción (a), riesgo aceptado.** Ver Q16 en `decisions.md`.
+**Resuelto (2026-12-16):** primero se aceptó como riesgo y después el ingeniero pidió arreglarlo. La solución no es
+ninguna de las tres opciones de abajo: ver la corrección de Q16 en `decisions.md`. Lo que sigue describe el problema original.
 
 - **Qué pasa:** la pantalla muestra la sesión cerrada al instante (Q8), pero el request de logout sale después: unos
   16 ms en la medición que hice, y más si otra pestaña tiene el lock de sesión. Si la pestaña se cierra o navega en ese
