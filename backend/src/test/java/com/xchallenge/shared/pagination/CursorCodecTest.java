@@ -53,4 +53,15 @@ class CursorCodecTest {
 
         assertThatThrownBy(() -> CursorCodec.decode(encoded)).isInstanceOf(BadRequestException.class);
     }
+
+    // well formed, but PostgreSQL cannot compare with such dates: without this check the query fails with a 500
+    @ParameterizedTest
+    @ValueSource(longs = {-31_557_014_167_219_200L, -62_135_596_801L, 253_402_300_800L, 31_556_889_864_403_199L})
+    void should_reject_a_date_outside_years_1_to_9999(long epochSecond) {
+        String encoded = CursorCodec.encode(new Cursor(Instant.ofEpochSecond(epochSecond), UUID.randomUUID()));
+
+        assertThatThrownBy(() -> CursorCodec.decode(encoded))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid cursor");
+    }
 }

@@ -12,6 +12,11 @@ public final class CursorCodec {
 
     private static final String SEPARATOR = "|";
 
+    /** Years 1 to 9999. PostgreSQL cannot hold every {@link Instant}; a date out of its range would end in a 500. */
+    private static final Instant MIN = Instant.parse("0001-01-01T00:00:00Z");
+
+    private static final Instant MAX = Instant.parse("9999-12-31T23:59:59.999999999Z");
+
     private CursorCodec() {}
 
     public static String encode(Cursor cursor) {
@@ -37,6 +42,9 @@ public final class CursorCodec {
             long epochSecond = Long.parseLong(parts[0]);
             int nanos = Integer.parseInt(parts[1]);
             Instant createdAt = Instant.ofEpochSecond(epochSecond, nanos);
+            if (createdAt.isBefore(MIN) || createdAt.isAfter(MAX)) {
+                throw invalid();
+            }
             return Optional.of(new Cursor(createdAt, UUID.fromString(parts[2])));
         } catch (IllegalArgumentException | java.time.DateTimeException e) {
             throw invalid();

@@ -76,7 +76,7 @@ No setup: module, contract, security and dependencies exist.
 
 ### Tests
 
-- [ ] T010 [US3] `BT/shared/pagination/CursorCodecTest.java` (failing): a well-formed cursor with a date PostgreSQL cannot store → 400; then the fix in `BE/shared/pagination/CursorCodec.java`. Shared file: own commit (research R6)
+- [X] T010 [US3] `BT/shared/pagination/CursorCodecTest.java` (failing): a well-formed cursor with a date PostgreSQL cannot store → 400; then the fix in `BE/shared/pagination/CursorCodec.java`. Shared file: own commit (research R6)
 - [ ] T011 [US3] `BT/users/UserSearchIT.java` (failing): US3 scenarios 1–8, NUL in `q`, default page size, no email or match by email (FR-011), the same `GET` twice gives the same answer (XII.5), and the index of T012 exists
 
 ### Implementation
