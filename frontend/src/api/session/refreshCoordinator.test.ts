@@ -1,12 +1,12 @@
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAuthServer, problem, type AuthServer } from '../../test/authServer'
+import { ADA, BOB, createAuthServer, problem, type AuthServer } from '../../test/authServer'
 import { API } from '../../test/handlers'
 import { server } from '../../test/server'
 import { createApi } from '../client'
 import { tokenStore } from '../tokenStore'
 import { AuthTimeoutError } from './authTimeout'
-import { SessionExpiredError } from './refreshCoordinator'
+import { SessionExpiredError, type SessionListener } from './refreshCoordinator'
 import type { AuthLock } from './withAuthLock'
 
 describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
@@ -281,5 +281,92 @@ describe('time limit of a renewal (007, Q23)', () => {
     await createApi(API).session.refreshOnce()
 
     expect(timeout).toHaveBeenCalledExactlyOnceWith(8000)
+  })
+})
+
+describe('why the session changed (007, Q17, Q18, Q24)', () => {
+  let auth: AuthServer
+  let api: ReturnType<typeof createApi>
+  let onChange: ReturnType<typeof vi.fn<SessionListener>>
+
+  beforeEach(() => {
+    auth = createAuthServer()
+    server.use(...auth.handlers)
+    api = createApi(API)
+    onChange = vi.fn<SessionListener>()
+    api.session.onChange(onChange)
+  })
+
+  afterEach(() => tokenStore.set(null))
+
+  it('gives the user and no reason when the session is renewed', async () => {
+    auth.signIn(BOB)
+
+    await api.session.refreshOnce()
+
+    expect(onChange.mock.calls).toEqual([[BOB, null]])
+  })
+
+  it('gives no reason when the start-up renewal finds no session: nothing ended', async () => {
+    await expect(api.session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+
+    expect(onChange.mock.calls).toEqual([[null, null]])
+  })
+
+  it('says it expired when a session that was open on this tab is rejected', async () => {
+    auth.signIn()
+    await api.session.refreshOnce()
+    auth.state.refreshFailure = 401
+
+    await expect(api.session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+
+    expect(onChange.mock.calls).toEqual([
+      [ADA, null],
+      [null, 'expired'],
+    ])
+  })
+
+  it('says it expired when the request is rejected again after renewing', async () => {
+    tokenStore.set(auth.signIn())
+    server.use(http.get(`${API}/users/me`, () => HttpResponse.json(problem(401, 'Unauthorized'), { status: 401 })))
+
+    await api.client.GET('/users/me')
+
+    expect(onChange.mock.calls).toEqual([
+      [ADA, null],
+      [null, 'expired'],
+    ])
+  })
+
+  it.each(['logout', 'logout-elsewhere', 'expired'] as const)('drops the token and passes on "%s"', async (reason) => {
+    auth.signIn()
+    await api.session.refreshOnce()
+    onChange.mockClear()
+
+    api.session.end(reason)
+
+    expect(tokenStore.get()).toBeNull()
+    expect(onChange.mock.calls).toEqual([[null, reason]])
+  })
+
+  it('stays silent when there is no session to end, so the first reason stands', async () => {
+    auth.signIn()
+    await api.session.refreshOnce()
+    onChange.mockClear()
+
+    api.session.end('logout')
+    api.session.end('logout-elsewhere') // the tab hears its own broadcast
+
+    expect(onChange.mock.calls).toEqual([[null, 'logout']])
+  })
+
+  it('does not end the session when the renewal fails without an answer about it', async () => {
+    auth.signIn()
+    auth.failNext('refresh', 'network', 503)
+
+    await expect(api.session.refreshOnce()).rejects.toBeInstanceOf(TypeError)
+    await expect(api.session.refreshOnce()).rejects.toThrow()
+
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

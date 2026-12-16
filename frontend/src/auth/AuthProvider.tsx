@@ -55,7 +55,7 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
     try {
       await logoutRequest(api.client)
     } finally {
-      api.session.expire()
+      api.session.end('logout')
     }
   }, [api])
 

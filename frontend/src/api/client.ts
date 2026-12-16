@@ -54,7 +54,7 @@ export function createAuthMiddleware(session: RefreshCoordinator): Middleware {
       replay.headers.set('X-Request-Id', crypto.randomUUID())
       const replayed = await globalThis.fetch(replay)
       if (replayed.status === 401) {
-        session.expire() // no second refresh (Q16)
+        session.end('expired') // no second refresh (Q16)
       }
       return replayed
     },

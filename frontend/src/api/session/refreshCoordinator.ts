@@ -8,6 +8,19 @@ import { withAuthLock, type AuthLock } from './withAuthLock'
 
 export type SessionUser = AuthResponse['user']
 
+/**
+ * Why a session ended (007, Q17, Q18, Q24): the user signed out here, or in another tab, or the server no longer accepts
+ * it. The screens say and do different things for each.
+ */
+export type SessionEnd = 'logout' | 'logout-elsewhere' | 'expired'
+
+/**
+ * - `(user, null)`: on every sign-in or refresh.
+ * - `(null, reason)`: the session that was open on this tab ended.
+ * - `(null, null)`: a renewal found no session, and there was none on this tab, as on a start-up without a cookie.
+ */
+export type SessionListener = (user: SessionUser | null, reason: SessionEnd | null) => void
+
 /** The refresh cookie was missing, unknown, expired or revoked: the user has to sign in again (Q17). */
 export class SessionExpiredError extends Error {
   constructor() {
@@ -28,10 +41,9 @@ export interface RefreshCoordinator {
   refreshOnce(): Promise<AuthResponse>
   /** Starts a session from a login or register response. */
   accept(response: AuthResponse): void
-  /** Ends the session in this tab: no token, user anonymous. */
-  expire(): void
-  /** Called with the user on every sign-in or refresh, and with null when the session ends. */
-  onChange(listener: (user: SessionUser | null) => void): () => void
+  /** Ends the session open on this tab, if any: no token, user anonymous. Makes no network call. */
+  end(reason: SessionEnd): void
+  onChange(listener: SessionListener): () => void
 }
 
 export interface SessionOptions {
@@ -45,17 +57,28 @@ export function createRefreshCoordinator(
   { lock = withAuthLock, timeoutMs = AUTH_TIMEOUT_MS }: SessionOptions = {},
 ): RefreshCoordinator {
   let inFlight: Promise<AuthResponse> | null = null
-  const listeners = new Set<(user: SessionUser | null) => void>()
-  const emit = (user: SessionUser | null) => listeners.forEach((listener) => listener(user))
+  let current: SessionUser | null = null
+  const listeners = new Set<SessionListener>()
+  const emit: SessionListener = (user, reason) => listeners.forEach((listener) => listener(user, reason))
 
   const accept = (response: AuthResponse) => {
     tokenStore.set(response.accessToken)
-    emit(response.user)
+    current = response.user
+    emit(response.user, null)
   }
 
-  const expire = () => {
+  const end = (reason: SessionEnd) => {
     tokenStore.set(null)
-    emit(null)
+    if (!current) return
+    current = null
+    emit(null, reason)
+  }
+
+  /** The server does not accept the cookie: the session open here expired, or there was none to begin with. */
+  const rejected = () => {
+    if (current) return end('expired')
+    tokenStore.set(null)
+    emit(null, null)
   }
 
   async function refresh(signal: AbortSignal): Promise<AuthResponse> {
@@ -65,7 +88,7 @@ export function createRefreshCoordinator(
       return data
     }
     if (response.status === 401) {
-      expire()
+      rejected()
       throw new SessionExpiredError()
     }
     throw new ApiError(response.status, error)
@@ -79,7 +102,7 @@ export function createRefreshCoordinator(
       return inFlight
     },
     accept,
-    expire,
+    end,
     onChange(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
