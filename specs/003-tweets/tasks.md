@@ -38,14 +38,14 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 ### Tests
 
 - [ ] T004 [US1] `BT/tweets/TweetFixtures.java`: insert users, tweets (with instant and deletion) and likes by SQL; bearer for a user; clean up
-- [ ] T005 [P] [US1] `BT/tweets/domain/TweetTest.java`: creation truncates the instant to microseconds (D10)
+- [X] T005 [P] [US1] `BT/tweets/domain/TweetTest.java`: creation truncates the instant to microseconds (D10)
 - [ ] T006 [P] [US1] `BT/tweets/api/CreateTweetRequestTest.java`: trimming, inner line breaks kept, null, blank, 280/281 letters and emoji, 280 plus spaces, null character, lone surrogate (D4–D6)
 - [ ] T007 [P] [US1] `BT/tweets/CreateTweetIT.java`: 201 + `Location` + body equal to the following GET; 400 on `content` with nothing stored; 280 emoji; unstorable characters → 400; 401 anonymous; 401 for an unknown account (D11); `parentId` ignored (D12); log has ids and not the text (D13)
 - [ ] T008 [P] [US1] `BT/tweets/GetTweetIT.java`: anonymous and signed-in reads with `likeCount`/`likedByMe` for a liker, another user and a visitor; called twice; 404 unknown; 400 malformed id; 401 invalid bearer
 
 ### Implementation
 
-- [ ] T009 [P] [US1] Entity `BE/tweets/domain/Tweet.java` mapping data-model.md `Tweet.id`, data-model.md `Tweet.authorId`, data-model.md `Tweet.content`, data-model.md `Tweet.createdAt` and data-model.md `Tweet.deletedAt`, with `BE/tweets/infrastructure/TweetRepository.java`
+- [X] T009 [P] [US1] Entity `BE/tweets/domain/Tweet.java` mapping data-model.md `Tweet.id`, data-model.md `Tweet.authorId`, data-model.md `Tweet.content`, data-model.md `Tweet.createdAt` and data-model.md `Tweet.deletedAt`, with `BE/tweets/infrastructure/TweetRepository.java`
 - [ ] T010 [P] [US1] `BE/tweets/api/CreateTweetRequest.java` enforcing data-model.md `Tweet.content`, plus the characters rejected by D6, and `BE/tweets/api/TweetResponse.java`
 - [ ] T011 [US1] `BE/tweets/application/TweetView.java` and `BE/tweets/infrastructure/TweetViewQueries.java` with the single read (research.md R1)
 - [ ] T012 [US1] 🔍 `BE/tweets/application/TweetCommandService.java` (`create`) and `BE/tweets/application/TweetQueryService.java` (`get`, read-only)
