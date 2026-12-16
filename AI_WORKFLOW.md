@@ -148,7 +148,12 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   ahí Spring imprime los bodies. Ahora miran solo la línea de nuestro servicio.
 - **Cómo se verificó**: tests en rojo antes de implementar, 11 mutantes a mano (todos detectados) y el `EXPLAIN` de la lista
   sobre 100.000 tweets.
-- **La IA propuso X, lo cambié por Y**: _completar al revisar._
+- **Qué revisé y aprobé**: no cambié el código. Antes del merge pedí ver `TweetCommandService.delete` completo y el test
+  del 403 con un tweet ajeno, y aprobé que un tweet ajeno ya borrado dé 404 para no revelar que existió (D3). También
+  aprobé el diff del contrato con los 400 que faltaban (D7) y autoricé regenerar `schema.d.ts`, que la lane no tocaba por
+  ser frontend. El resto de D1–D15 lo acepté sin revisarlo línea por línea.
+- **Lo que agregué**: pedí que la regla de contar puntos de código (D4) valiera también para las pantallas:
+  `[...texto].length`, no `.length`. Quedó en `docs/orca-lanes.md` antes de empezarlas.
 
 ### 2026-12-16 — 004-social: follows y likes (spec e implementación)
 - **Delegado**: la feature completa de backend, de `/speckit-specify` a `/speckit-implement`, sin frenar entre tareas.
@@ -161,7 +166,9 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Cómo se verificó que los tests prueban algo**: cada IT visto en rojo antes de implementar, y 7 mutantes a mano
   (conflicto, tweet borrado, desempate del cursor, seguidor y seguido invertidos); fallaron los 7.
 - **Fuera de lane, en commits propios**: contrato (`feat(api)`) y `shared/pagination/CursorCodec` (`fix(shared)`).
-- **La IA propuso X, lo cambié por Y**: _completar al revisar._
+- **Qué revisé y aprobé**: no cambié el código. Antes de autorizar el merge pedí el diff del contrato, con los 400 de las
+  listas y de like/unlike (D2), y qué hacía la migración: dos índices en el orden del cursor, que reemplazan a
+  `follows_followee_idx`, sin tocar columnas ni claves (D7). El resto de D1–D11 lo acepté sin revisarlo línea por línea.
 
 ### 2026-12-16 — 002-profile-search: de la spec a la implementación en una sola corrida
 - **Delegado**: todo el flujo spec-kit (specify, plan, tasks, analyze, implement) sin frenar entre tareas, solo backend. A
@@ -181,6 +188,11 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Verificación**: cada test visto en rojo antes del código, planes de ejecución con 100 000 usuarios (`research.md`) y
   el quickstart contra la aplicación levantada.
 - **Fuera de lane, en commits propios**: `CursorCodec` y `ContractValidator`.
+- **La IA propuso X, lo cambié por Y**: la lane creó su migración con la versión `V2026_12_16_0845`, la misma que eligió
+  004-social. Flyway rechaza dos versiones iguales y git no lo marca como conflicto. El agente coordinador lo detectó antes
+  de integrar y autoricé renombrarla a `V2026_12_16_0900`, después de confirmar que quedaba detrás de la de 004.
+- **Qué revisé y aprobé**: qué hace esa migración, un índice para el orden de la búsqueda (D1, D2). El resto de D1–D13 lo
+  acepté sin revisarlo línea por línea. Sigue abierto el 403 de la regla IV, que no puede ocurrir con `/users/me` (D10).
 
 ### 2026-12-16 — 005-timeline-seed: timeline y seed
 - **Delegado**: la feature entera, de la spec a la implementación, sin frenar entre tareas. El ingeniero fijó el
@@ -192,7 +204,10 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   la query, que PostgreSQL rechaza. Se arregló en `shared`, en un commit aparte.
 - **Cómo se verificó**: tests en rojo antes de implementar; un mutante del keyset sin desempate por `id`, que atrapa el
   test de timestamps repetidos; `EXPLAIN ANALYZE` con 200 000 tweets; y `seed.sh` contra un compose real.
-- **La IA propuso X, lo cambié por Y**: _completar al revisar._
+- **Qué revisé y aprobé**: no cambié el código. Acepté que `scripts/seed.sql` escriba tablas de varios módulos y pedí
+  anotarlo en D1 como excepción justificada, solo para ese script. La IA había descartado un `CommandLineRunner` en Java
+  (rompe la regla o la esquiva) y un script contra la API (no sería idempotente). El resto de D1–D7 lo acepté sin
+  revisarlo línea por línea.
 
 ### 2026-12-16 — Integración de 003, 004, 002 y 005
 - **Un bug del scaffolding que encontraron las cuatro lanes por separado**: `CursorCodec` aceptaba fechas que PostgreSQL
