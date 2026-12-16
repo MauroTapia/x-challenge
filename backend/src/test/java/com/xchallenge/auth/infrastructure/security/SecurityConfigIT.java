@@ -19,7 +19,7 @@ class SecurityConfigIT extends IntegrationTest {
 
     @Test
     void should_let_anonymous_visitors_read_a_single_tweet() throws Exception {
-        // No tweets controller yet (lane 003): security lets the request through and MVC answers 404.
+        // 404 and not 401: security let the request through and no tweet has this id.
         mockMvc.perform(get("/api/v1/tweets/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
