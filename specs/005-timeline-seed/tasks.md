@@ -34,10 +34,10 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`, `BT/…` is `back
 
 **Independent Test**: follow one user and not another; only the first one's tweets and one's own appear.
 
-- [ ] T003 [US1] Test helper `BT/timeline/TimelineFixture.java`: users, tweets with a given time, follows, likes, bearer, and cleanup by email domain
-- [ ] T004 [US1] Failing `BT/timeline/TimelineIT.java`: US1 scenarios 1–7, a session whose user no longer exists, the same `GET` twice gives the same body (XII.5), every exchange validated against the contract
-- [ ] T005 [P] [US1] Failing `BT/timeline/application/TimelineServiceTest.java`: an anonymous `Viewer` → `UnauthorizedException` without touching the repository (D7, FR-008)
-- [ ] T006 [US1] Implement `BE/timeline/domain/TimelineTweet.java` (fields and filters: data-model.md `TimelineTweet.id`, `TimelineTweet.content`, `TimelineTweet.createdAt`, `TimelineTweet.authorId`, `TimelineTweet.authorUsername`, `TimelineTweet.authorDisplayName`, `TimelineTweet.likeCount`, `TimelineTweet.likedByMe`), `BE/timeline/infrastructure/TimelineRepository.java` (R1, R2), `BE/timeline/application/TimelineService.java`, `BE/timeline/api/TimelineTweetResponse.java` and `BE/timeline/api/TimelineController.java`; `BT/auth/OptionalAuthIT.java` now expects 200 from `/timeline`
+- [X] T003 [US1] Test helper `BT/timeline/TimelineFixture.java`: users, tweets with a given time, follows, likes, bearer, and cleanup by email domain
+- [X] T004 [US1] Failing `BT/timeline/TimelineIT.java`: US1 scenarios 1–7, a session whose user no longer exists, the same `GET` twice gives the same body (XII.5), every exchange validated against the contract
+- [X] T005 [P] [US1] Failing `BT/timeline/application/TimelineServiceTest.java`: an anonymous `Viewer` → `UnauthorizedException` without touching the repository (D7, FR-008)
+- [X] T006 [US1] Implement `BE/timeline/domain/TimelineTweet.java` (fields and filters: data-model.md `TimelineTweet.id`, `TimelineTweet.content`, `TimelineTweet.createdAt`, `TimelineTweet.authorId`, `TimelineTweet.authorUsername`, `TimelineTweet.authorDisplayName`, `TimelineTweet.likeCount`, `TimelineTweet.likedByMe`), `BE/timeline/infrastructure/TimelineRepository.java` (R1, R2), `BE/timeline/application/TimelineService.java`, `BE/timeline/api/TimelineTweetResponse.java` and `BE/timeline/api/TimelineController.java`; `BT/auth/OptionalAuthIT.java` now expects 200 from `/timeline`
 
 **Checkpoint**: the timeline shows its first page.
 
