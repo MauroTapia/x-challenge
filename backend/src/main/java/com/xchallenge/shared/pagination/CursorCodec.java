@@ -12,6 +12,9 @@ public final class CursorCodec {
 
     private static final String SEPARATOR = "|";
 
+    /** 9999-12-31T23:59:59Z. Cursors come from stored rows; PostgreSQL rejects dates far outside 1970..9999. */
+    private static final long MAX_EPOCH_SECOND = 253_402_300_799L;
+
     private CursorCodec() {}
 
     public static String encode(Cursor cursor) {
@@ -36,6 +39,9 @@ public final class CursorCodec {
             }
             long epochSecond = Long.parseLong(parts[0]);
             int nanos = Integer.parseInt(parts[1]);
+            if (epochSecond < 0 || epochSecond > MAX_EPOCH_SECOND) {
+                throw invalid();
+            }
             Instant createdAt = Instant.ofEpochSecond(epochSecond, nanos);
             return Optional.of(new Cursor(createdAt, UUID.fromString(parts[2])));
         } catch (IllegalArgumentException | java.time.DateTimeException e) {

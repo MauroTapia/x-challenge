@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.xchallenge.support.IntegrationTest;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -26,7 +25,7 @@ class SpringMvcErrorsIT extends IntegrationTest {
 
     @Test
     void should_answer_404_for_a_route_that_does_not_exist(CapturedOutput output) throws Exception {
-        mockMvc.perform(get("/api/v1/tweets/{id}", UUID.randomUUID()))
+        mockMvc.perform(get("/api/v1/users/{username}/no-such-route", "ada"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))

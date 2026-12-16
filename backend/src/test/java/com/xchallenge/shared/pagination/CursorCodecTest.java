@@ -53,4 +53,16 @@ class CursorCodecTest {
 
         assertThatThrownBy(() -> CursorCodec.decode(encoded)).isInstanceOf(BadRequestException.class);
     }
+
+    // PostgreSQL cannot hold these instants, so without the check a forged cursor ended in 500 (003-tweets, D14)
+    @ParameterizedTest
+    @ValueSource(longs = {Long.MIN_VALUE, -1, 253_402_300_800L, 31_556_889_864_403_199L, Long.MAX_VALUE})
+    void should_reject_a_cursor_with_an_impossible_date(long epochSecond) {
+        String raw = epochSecond + "|999999999|" + UUID.randomUUID();
+        String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> CursorCodec.decode(encoded))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid cursor");
+    }
 }
