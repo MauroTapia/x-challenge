@@ -10,7 +10,9 @@ export function Account({ placement }: { placement: 'top' | 'sidebar' }) {
   if (user) return <UserMenu opens={placement === 'top' ? 'down' : 'up'} />
   const link = `rounded-full py-2 text-center whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 ${placement === 'sidebar' ? 'w-full' : ''}`
   return (
-    <div className={`flex items-center gap-2 text-sm font-semibold ${placement === 'sidebar' ? 'flex-col' : ''}`}>
+    <div
+      className={`flex items-center gap-x-2 gap-y-1 text-sm font-semibold ${placement === 'sidebar' ? 'flex-col' : 'min-w-0 flex-wrap justify-end'}`}
+    >
       <Link to={loginPath(location)} className={`${link} bg-sky-700 px-3 text-white hover:bg-sky-800`}>
         Iniciar sesión
       </Link>
