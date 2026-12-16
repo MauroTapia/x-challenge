@@ -16,11 +16,43 @@ Regla: la IA acelera la ejecución; diseño, revisión y criterios de aceptació
 ## Flujo
 
 RFC → `/grill-me` → spec (spec-kit) → plan con Constitution Check → tasks → implementación test-first por
-incrementos → revisión del diff por el ingeniero (y un agente revisor con contexto limpio) → merge `--no-ff`.
+incrementos → revisión del ingeniero (con qué profundidad, en "Qué no se delega") → merge `--no-ff`. Por el plazo, 002–005
+fueron sin `/grill-me`, y 008 y 009 sin spec-kit.
 
 ## Qué no se delega
 
-Manejo de passwords y tokens, autorización por recurso y modelo de datos: se escriben o revisan línea por línea.
+La regla con la que empecé: passwords y tokens, autorización por recurso y modelo de datos se escriben o revisan línea por
+línea. Por el plazo no la apliqué igual en todo el proyecto:
+
+| Qué | Cómo lo revisé |
+|---|---|
+| 001-auth | Línea por línea: el agente frenaba en cada tarea 🔍 y no commiteaba sin mi OK |
+| 007, núcleo de la sesión del front (T002–T008: lock, login, renovación, reenvío de requests, logout) | Igual que 001 |
+| 007, resto (desde T009) | Sin frenar entre tareas, con las decisiones anotadas en `review-notes.md` |
+| 002–005, 008 y 009 | Los puntos de riesgo: la autorización del borrado con su test de 403, las migraciones y el seed. El resto lo aprobé apoyado en los tests, los mutantes y la prueba de integración |
+
+Es un tradeoff consciente: puse la revisión más cara donde un error compromete cuentas, y en el resto confié en controles
+automáticos (contrato, ArchUnit, `TableOwnershipTest`, cobertura) más una revisión dirigida. El costo es que en esas lanes
+puede haber decisiones de diseño que no miré en detalle; están todas en el `decisions.md` de cada una.
+
+## La IA propuso X, lo cambié por Y
+
+Los casos que más pesaron. El detalle está en la bitácora y en `decisions.md`.
+
+| Dónde | La IA propuso o hizo | Lo cambié por | Por qué |
+|---|---|---|---|
+| Constitución, X.1 | Interfaces de repositorio en `domain`, implementadas en `infrastructure` | Repositorios Spring Data en `infrastructure` | La interfaz de Spring Data ya es la abstracción; otra capa solo duplicaba |
+| 001, Q8 | No arrancar si `JWT_SECRET` era el valor de ejemplo (`change-me`) | Un secreto de desarrollo en `.env.example` y el README que explica cómo generar uno | Rompía `cp .env.example .env && docker compose up` |
+| 001, migración | Versión `V2026_12_15_1000`, en el futuro | `V2026_12_14_2230` | Un timestamp futuro rompe el orden de Flyway frente a las otras lanes |
+| 001, T009–T010 | Entidad y repositorio de refresh tokens sin test propio en ese commit | `RefreshTokenRepositoryIT` en el mismo commit, visto en rojo | Las guardas de la rotación quedan probadas antes de construir encima |
+| 001, Q24 | Un WARN cada vez que aparecía un token ya rotado | Un WARN solo si se revocó algo, y la cookie se borra en todo 401 de refresh | El mismo robo disparaba alarmas repetidas |
+| 001, Q17 | Arranque con la red caída: quedar anónimo e ir a `/login` | Un estado de error con "Reintentar" | La cookie podía seguir siendo válida |
+| 001, Q17 | `safeNext` existía, pero nada obligaba a las pantallas a usarlo | Una regla en `docs/orca-lanes.md`, y en 007 se aplica al redirigir, no solo al leer `next` | Evitar un open redirect en la lane siguiente |
+| 001, Q10 | Cookie `Secure` también en el stack local; Safari quedaba para probar a mano | `COOKIE_SECURE=false` en local, `true` por defecto en el backend, y WebKit en el CI | Safari descarta la cookie en `http://localhost`: cada recarga cerraba la sesión |
+| 007, H1 | Tras un 401, el cliente reenviaba el request con el token del momento. La IA encontró su propio bug al planificar 007 | Cada request guarda de quién es y no se reenvía si cambió el usuario, con test del caso A → B | Un POST de A podía enviarse como B |
+| 007, T004 | Avisar "sesión vencida" también al arrancar sin sesión, y que `AuthProvider` lo ignorara | `expired` solo si había un usuario en esa pestaña | Quien escucha la sesión no tiene que conocer una excepción |
+| Scaffolding | Un catch-all que devolvía 500 para rutas inexistentes | Un handler que respeta 404, 405 y 415, con tests | Ocultaba errores del cliente como fallas del servidor |
+| 007, Q16 | Un logout que se perdía si la página se iba enseguida, documentado con opciones pero sin resolver | Arreglarlo antes de entregar, con un E2E | En una computadora compartida deja la cuenta abierta |
 
 ## Bitácora
 
@@ -33,7 +65,8 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   JWT + refresh token revocable (todas del RFC).
 - **A revisar por el ingeniero**: migración inicial (`V2026_12_14_1700__init_schema.sql`), `SecurityConfig`
   (allowlist pública) y la convención de lecturas entre módulos de `docs/orca-lanes.md`.
-- **La IA propuso X, lo cambié por Y**: _completar al revisar._
+- **La IA propuso X, lo cambié por Y**: el manejador de errores convertía en 500 cualquier ruta inexistente. Se detectó en
+  001-auth y pedí corregirlo (ver la entrada del 2026-12-15).
 
 ### 2026-12-14 — Constitución v1.1.0 (reglas verificables)
 - **Delegado**: redactar reglas de diseño (SOLID aplicado), errores, logging con correlation id, REST, retry y
@@ -237,8 +270,8 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   E2E a 320 px en Chromium y WebKit, y dejar anotado el riesgo aceptado de "Reintentar".
 - **Lo que encontraron los navegadores y no los tests de jsdom**:
   - un nombre largo estiraba el menú a 530 px en una pantalla de 320, y los links de visitantes llegaban a 363 px;
-  - si la pestaña se cierra apenas se hace clic en "Cerrar sesión", en Chromium el logout no llega al servidor. Queda
-    abierto, con opciones en `review-notes.md`.
+  - si la pestaña se cierra apenas se hace clic en "Cerrar sesión", en Chromium el logout no llega al servidor. Se
+    resolvió al cierre (ver la última entrada).
 - **Errores del agente**:
   - la primera versión del E2E de 320 px comparaba contra `window.innerWidth`, que un teléfono agranda cuando el contenido
     no entra: en el proyecto mobile pasaba con el bug presente. Ahora compara también contra 320;
@@ -250,7 +283,8 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 
 ### 2026-12-16 — 009-screens-users: Buscar, Perfil y `UserRow` (sin spec-kit)
 - **Delegado**: los hooks de usuarios en `src/api`, `UserRow` con el botón de seguir, la página Buscar y la página Perfil
-  con sus pestañas. Sin spec-kit, por pedido del ingeniero. Pendiente de su revisión.
+  con sus pestañas. Sin spec-kit, por pedido del ingeniero. Lo aprobó apoyado en los tests y la
+  prueba de integración, sin revisarlo línea por línea.
 - **Lo que decidió el agente**:
   - las listas devuelven `UserSummary`, sin `followedByMe`, así que cada fila pide el perfil de ese usuario: hasta 20
     requests por página con sesión abierta. La alternativa es sumar `followedByMe` a los items de `UserPage`, que
@@ -266,10 +300,21 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 
 ### 2026-12-16 — 008-screens-tweets: TweetCard, TweetList, Compose e Inicio
 - **Delegado**: las pantallas de tweets, sin spec-kit por decisión del ingeniero, con el alcance dado en el prompt.
-- **Decisiones del agente, a revisar**:
+  Las aprobó apoyado en los tests y la prueba de integración, sin revisarlas línea por línea.
+- **Decisiones del agente**:
   - al publicar, dar like o borrar se corrigen las listas ya cargadas en vez de volver a pedir todas las páginas. Antes se
     cancelan los pedidos en vuelo: si no, la página que estaba cargando pisa el cambio y un tweet borrado reaparece;
   - borrar pide confirmación en el lugar, y un 404 al borrar cuenta como borrado;
   - el visitante ve los likes como un link a `/login`, que vuelve a la misma página.
 - **Cómo se verificó**: los tests de esa carrera se probaron con un mutante (sin la cancelación fallan los dos). Además,
   crear, like, borrar y scroll contra el backend real con el seed, en Chromium a 320 y 1280 px.
+
+### 2026-12-16 — Cierre: pantallas integradas, logout que se perdía y E2E de auth
+- **Integración de 008 y 009**: faltaba lo que ninguna lane podía hacer sola (tweets en el perfil, contador de tweets y
+  timeline después de seguir a alguien). El test del timeline pasaba sin el cambio, porque el caché de los tests vencía al
+  instante y el de la app a los 30 s: se igualó, y entonces falló como debía.
+- **Logout**: primero acepté el riesgo y después pedí arreglarlo. Mi propuesta era `keepalive: true`; el agente mostró que
+  ya estaba puesto y que no alcanzaba, porque el request todavía esperaba el lock cuando la página se iba. Quedó una marca
+  de logout pendiente que la página siguiente termina (Q16 de 007).
+- **Cómo se verificó**: tests unitarios y E2E vistos en rojo (en Chromium fallaban navegar y cerrar la pestaña), y después
+  72 corridas de 72 en verde en desktop, mobile y WebKit.
