@@ -24,7 +24,7 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`, `BT/…` is `back
 
 ## Phase 2: Foundational (shared file, own commit)
 
-- [ ] T002 Failing cases in `BT/shared/pagination/CursorCodecTest.java`: cursors dated before 1970 or after 9999 → 400; then reject them in `BE/shared/pagination/CursorCodec.java` (D5, R4, spec edge case 1)
+- [X] T002 Failing cases in `BT/shared/pagination/CursorCodecTest.java`: cursors dated before 1970 or after 9999 → 400; then reject them in `BE/shared/pagination/CursorCodec.java` (D5, R4, spec edge case 1)
 
 ---
 

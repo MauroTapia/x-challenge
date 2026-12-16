@@ -11,6 +11,10 @@ import java.util.UUID;
 public final class CursorCodec {
 
     private static final String SEPARATOR = "|";
+    /** Dates a tweet or a follow can have. {@link Instant} goes far beyond what PostgreSQL stores. */
+    private static final Instant MIN = Instant.EPOCH;
+
+    private static final Instant MAX = Instant.parse("9999-12-31T23:59:59.999999999Z");
 
     private CursorCodec() {}
 
@@ -37,6 +41,9 @@ public final class CursorCodec {
             long epochSecond = Long.parseLong(parts[0]);
             int nanos = Integer.parseInt(parts[1]);
             Instant createdAt = Instant.ofEpochSecond(epochSecond, nanos);
+            if (createdAt.isBefore(MIN) || createdAt.isAfter(MAX)) {
+                throw invalid();
+            }
             return Optional.of(new Cursor(createdAt, UUID.fromString(parts[2])));
         } catch (IllegalArgumentException | java.time.DateTimeException e) {
             throw invalid();

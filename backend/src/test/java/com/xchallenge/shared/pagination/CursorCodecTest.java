@@ -53,4 +53,24 @@ class CursorCodecTest {
 
         assertThatThrownBy(() -> CursorCodec.decode(encoded)).isInstanceOf(BadRequestException.class);
     }
+
+    /** PostgreSQL cannot store every Instant: without this check the query fails and the client gets a 500. */
+    @ParameterizedTest
+    @ValueSource(longs = {-1, 253_402_300_800L, 31_556_889_864_403_199L, -31_557_014_167_219_200L})
+    void should_reject_a_cursor_dated_outside_1970_to_9999(long epochSecond) {
+        String raw = epochSecond + "|0|" + UUID.randomUUID();
+        String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> CursorCodec.decode(encoded))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid cursor");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1970-01-01T00:00:00Z", "9999-12-31T23:59:59.999999Z"})
+    void should_accept_a_cursor_at_the_edges_of_the_range(String createdAt) {
+        Cursor cursor = new Cursor(Instant.parse(createdAt), UUID.randomUUID());
+
+        assertThat(CursorCodec.decode(CursorCodec.encode(cursor))).contains(cursor);
+    }
 }
