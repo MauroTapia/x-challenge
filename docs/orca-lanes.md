@@ -48,10 +48,16 @@ Archivos compartidos y cómo se cambian:
   `feat(api): …`, se mergea primero a `main` y las demás lanes rebasean.
 - **Migraciones**: el esquema inicial ya está. Una migración nueva lleva versión con timestamp
   (`V2026_12_15_1030__…`) para que dos worktrees nunca choquen.
-- **Login y registro en `frontend-shell`**: el `next` de `/login?next=…` se valida siempre con `safeNext`
-  (`frontend/src/api/session/safeNext.ts`, de la lane 001-auth) antes de navegar; nunca se navega a un `next`
-  crudo (open redirect, decisión Q17 de 001-auth). La sesión se inicia con `session.accept(response)` y se lee con
-  `useAuth()` de `src/auth`.
+- **Pantallas del front sobre `frontend-shell`** (interfaces en
+  `specs/007-frontend-shell/contracts/ui-session.md`):
+  - la sesión se lee y se cambia solo con `useAuth()` (`user`, `login`, `register`, `logout`). Nadie abre una sesión
+    por su cuenta: login y registro corren dentro del lock de sesión;
+  - cada lane reemplaza su `Placeholder` en `App.tsx` y llama a `useDocumentTitle`. Las rutas son públicas salvo que
+    estén dentro de `ProtectedRoute`;
+  - las query keys no llevan el id del usuario: al cambiar de usuario se vacía el caché y las páginas se montan de nuevo,
+    así que su estado local se pierde;
+  - para volver a una página después de entrar se usa `loginPath(location)`. Nunca se navega a un `next` crudo:
+    `GuestOnlyRoute` ya lo valida con `afterSignIn` (open redirect, Q17 de 001-auth).
 - **Lecturas entre módulos**: las escrituras pasan por el servicio del módulo dueño. Los contadores del perfil
   (tweets, seguidores, seguidos) se leen con una query de solo lectura en `users/infrastructure` para no crear un
   ciclo `users ↔ social`. *Decisión a validar con `/grill-me` en la spec de 002.*
