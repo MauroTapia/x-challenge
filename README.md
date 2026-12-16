@@ -35,7 +35,7 @@ Credenciales de un usuario de ejemplo: _pendiente_.
 
 ```bash
 docker compose up -d db                      # solo Postgres
-cd backend && ./mvnw spring-boot:run         # API en :8080
+cd backend && COOKIE_SECURE=false ./mvnw spring-boot:run   # API en :8080 (no lee .env; false para Safari)
 cd frontend && npm ci && npm run dev         # SPA en :5173 (proxy /api → :8080)
 ```
 
@@ -56,7 +56,7 @@ Reporte de cobertura del backend: `backend/target/site/jacoco/index.html`.
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | Conexión a PostgreSQL | `jdbc:postgresql://localhost:5432/xchallenge` |
 | `JWT_SECRET` | Firma de los access tokens: se usa como string, la clave son sus bytes UTF-8 (≥ 32), no se decodifica de base64 | valor de desarrollo |
 | `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | Duración ISO-8601 | `PT15M` / `P7D` |
-| `COOKIE_SECURE` | Atributo `Secure` de la cookie de refresh. `false` solo para HTTP plano (ver abajo) | `true` |
+| `COOKIE_SECURE` | Atributo `Secure` de la cookie de refresh. En producción, `true` (ver abajo) | `false` en `.env.example` y compose; sin la variable, el backend usa `true` |
 | `CORS_ALLOWED_ORIGINS` | Origen de la SPA | `http://localhost:5173` |
 | `VITE_API_BASE_URL` (frontend) | Origen de la API si no es el mismo | vacío (proxy) |
 
@@ -71,12 +71,13 @@ openssl rand -base64 48
 El backend usa el string tal cual (sus bytes UTF-8 son la clave HMAC, no se decodifica de base64) y no arranca si
 tiene menos de 32 bytes; el mensaje nombra la variable, nunca el valor.
 
-**`COOKIE_SECURE=false`, solo para HTTP plano.** La cookie de refresh es `HttpOnly; Secure; SameSite=Strict`.
-Chrome y Firefox aceptan cookies `Secure` en `http://localhost`, pero **Safari no**, y ningún navegador las acepta
-si abrís la app por IP de la red local (`http://192.168.x.x`). En esos casos poné `COOKIE_SECURE=false` en `.env` y
-reiniciá el backend; sin eso, cada recarga te manda a `/login`. Nunca en producción. Fuera de un contexto seguro
-el navegador tampoco tiene `navigator.locks`: los refresh se coordinan solo dentro de cada pestaña y la consola
-avisa una vez.
+**`COOKIE_SECURE`: `false` en local, `true` en producción.** La cookie de refresh es `HttpOnly; SameSite=Strict` y,
+con `COOKIE_SECURE=true`, también `Secure`. El stack local corre en HTTP plano, donde Safari descarta las cookies
+`Secure` (también en `http://localhost`) y cada recarga te manda a `/login`; lo mismo le pasa a cualquier navegador
+si abrís la app por IP de la red local. Por eso `.env.example` y `docker-compose.yml` usan `false`. **En producción,
+con HTTPS, tiene que ser `true`**: es lo que usa el backend si la variable no está definida. El E2E `webkit` cubre
+este caso. Por IP de la red local el navegador tampoco tiene `navigator.locks`: los refresh se coordinan solo dentro
+de cada pestaña y la consola avisa una vez.
 
 **Riesgos conocidos, aceptados para el MVP** (`specs/001-auth/decisions.md`):
 
