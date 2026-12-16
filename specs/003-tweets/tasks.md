@@ -26,7 +26,7 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 
 ## Phase 2: Foundational (shared files, separate commits)
 
-- [ ] T002 [P] Test first in `BT/shared/pagination/CursorCodecTest.java` (a cursor whose date PostgreSQL cannot hold is a `BadRequestException`), then the range check in `BE/shared/pagination/CursorCodec.java` (D14); commit `fix(shared)`
+- [X] T002 [P] Test first in `BT/shared/pagination/CursorCodecTest.java` (a cursor whose date PostgreSQL cannot hold is a `BadRequestException`), then the range check in `BE/shared/pagination/CursorCodec.java` (D14); commit `fix(shared)`
 - [ ] T003 [P] Point the 404 case of `BT/shared/error/SpringMvcErrorsIT.java` at a route that still has no handler, and update the comment in `BT/auth/infrastructure/security/SecurityConfigIT.java` (D15); commit `test(shared)`
 
 **Checkpoint**: `./mvnw verify` green.
