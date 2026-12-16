@@ -14,18 +14,22 @@ export const isAuthPath = (schemaPath: string) => schemaPath.startsWith('/auth/'
  * A 401 to a request that carried a bearer (Q16, XIII.4): the request was cloned before sending, the session
  * is refreshed once (shared by concurrent 401s, inside the auth lock) and the clone is replayed once with the
  * new token, straight through fetch so it is never intercepted again. A 401 on the replay ends the session.
+ * A request belongs to whoever made it (007, H1): it keeps the user id it left with, and is replayed only while that
+ * user's session is the one open here. Another user may have signed in meanwhile, or the refresh may return the
+ * session that another tab opened; then the original 401 is returned. For the same reason, a 401 on a replay ends the
+ * session only if it is still the one the replay used.
  * If the refresh fails, the original response is returned: on 401 the coordinator has already ended the
  * session; on a network error or 5xx the session is kept and the caller shows the original error (Q17).
  */
 export function createAuthMiddleware(session: RefreshCoordinator): Middleware {
-  const sent = new WeakMap<Request, { replay: Request; token: string }>()
+  const sent = new WeakMap<Request, { replay: Request; token: string; userId: string | null }>()
   return {
     onRequest({ request, schemaPath }) {
       request.headers.set('X-Request-Id', crypto.randomUUID())
       const token = tokenStore.get()
       if (token && !isAuthPath(schemaPath)) {
         request.headers.set('Authorization', `Bearer ${token}`)
-        sent.set(request, { replay: request.clone(), token })
+        sent.set(request, { replay: request.clone(), token, userId: session.userId() })
       }
       return request
     },
@@ -46,14 +50,14 @@ export function createAuthMiddleware(session: RefreshCoordinator): Middleware {
       }
       // else another request already renewed the token while this one was in flight: just replay
       const newToken = tokenStore.get()
-      if (!newToken) {
+      if (!newToken || session.userId() !== original.userId) {
         return response
       }
       const { replay } = original
       replay.headers.set('Authorization', `Bearer ${newToken}`)
       replay.headers.set('X-Request-Id', crypto.randomUUID())
       const replayed = await globalThis.fetch(replay)
-      if (replayed.status === 401) {
+      if (replayed.status === 401 && tokenStore.get() === newToken) {
         session.end('expired') // no second refresh (Q16)
       }
       return replayed

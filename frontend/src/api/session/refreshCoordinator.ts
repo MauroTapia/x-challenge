@@ -46,6 +46,8 @@ export interface RefreshCoordinator {
    */
   login(credentials: LoginRequest): Promise<void>
   register(account: RegisterRequest): Promise<void>
+  /** Id of the user whose session is open on this tab; null if there is none. */
+  userId(): string | null
   /** Ends the session open on this tab, if any: no token, user anonymous. Makes no network call. */
   end(reason: SessionEnd): void
   onChange(listener: SessionListener): () => void
@@ -120,6 +122,7 @@ export function createRefreshCoordinator(
       lockedWithin(lock, timeoutMs, async (signal) =>
         open(await client.POST('/auth/register', { body: account, signal })),
       ),
+    userId: () => current?.id ?? null,
     end,
     onChange(listener) {
       listeners.add(listener)

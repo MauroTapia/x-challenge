@@ -24,13 +24,21 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
 
   afterEach(() => tokenStore.set(null))
 
-  function signedInWithExpiredAccessToken() {
-    tokenStore.set(auth.signIn())
+  /** A session open on this tab, as the app has it: token and user. What happens from here on is what counts. */
+  async function signedIn() {
+    auth.signIn()
+    await api.session.refreshOnce()
+    auth.state.refreshCalls = 0
+    changes.length = 0
+  }
+
+  async function signedInWithExpiredAccessToken() {
+    await signedIn()
     auth.expireAccessTokens()
   }
 
   it('shares one refresh among three concurrent 401s and replays each request once', async () => {
-    signedInWithExpiredAccessToken()
+    await signedInWithExpiredAccessToken()
     const meCalls: string[] = []
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/users/me')) meCalls.push(request.headers.get('Authorization') ?? '')
@@ -51,8 +59,7 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
   })
 
   it('replays a request with its body', async () => {
-    tokenStore.set('stale-access')
-    auth.signIn()
+    await signedIn()
     const bodies: unknown[] = []
     let first = true
     server.use(
@@ -73,7 +80,7 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
   })
 
   it('does not refresh again when the replay is rejected too, and clears the session', async () => {
-    tokenStore.set(auth.signIn())
+    await signedIn()
     server.use(http.get(`${API}/users/me`, () => HttpResponse.json(problem(401, 'Unauthorized'), { status: 401 })))
 
     const { response } = await api.client.GET('/users/me')
@@ -85,7 +92,7 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
   })
 
   it('clears the session and reports it expired when the refresh is rejected', async () => {
-    signedInWithExpiredAccessToken()
+    await signedInWithExpiredAccessToken()
     auth.state.refreshFailure = 401
 
     const { response, error } = await api.client.GET('/users/me')
@@ -100,7 +107,7 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
   it.each(['network', 503] as const)(
     'keeps the session and surfaces the original error when the refresh fails with %s',
     async (failure) => {
-      signedInWithExpiredAccessToken()
+      await signedInWithExpiredAccessToken()
       const accessBefore = tokenStore.get()
       auth.state.refreshFailure = failure
 
@@ -327,7 +334,9 @@ describe('why the session changed (007, Q17, Q18, Q24)', () => {
   })
 
   it('says it expired when the request is rejected again after renewing', async () => {
-    tokenStore.set(auth.signIn())
+    auth.signIn()
+    await api.session.refreshOnce()
+    onChange.mockClear()
     server.use(http.get(`${API}/users/me`, () => HttpResponse.json(problem(401, 'Unauthorized'), { status: 401 })))
 
     await api.client.GET('/users/me')
