@@ -41,3 +41,14 @@ for (const path of ['/login', '/register']) {
     await expectNoSidewaysScroll(page)
   })
 }
+
+for (const path of ['/search', '/u/ada', '/nowhere']) {
+  test(`a visitor has the ways in at hand on a 320 px phone: ${path}`, async ({ page }) => {
+    await page.goto(path)
+
+    const top = page.getByRole('banner')
+    await expect(top.getByRole('link', { name: 'Iniciar sesión' })).toBeInViewport({ ratio: 1 })
+    await expect(top.getByRole('link', { name: 'Crear cuenta' })).toBeInViewport({ ratio: 1 })
+    await expectNoSidewaysScroll(page)
+  })
+}
