@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultApi, type Api } from '../api/client'
 import { listenForLogout } from '../api/session/broadcast'
 import { SessionExpiredError } from '../api/session/refreshCoordinator'
@@ -20,9 +21,13 @@ const ANONYMOUS: State = { ...LOADING, status: 'anonymous' }
  * session, so the status becomes `error` and the user can retry, instead of being sent to sign in with a cookie
  * that may still be valid. Afterwards it follows the session: refreshes, expiry seen by the client, logout here
  * or in another tab.
+ *
+ * Nothing loaded for one user outlives them (007, Q5): whenever the user changes, the query cache is emptied and the
+ * pages are mounted again. Emptying it is not enough, because a mounted page would still show a late answer.
  */
 export function AuthProvider({ api = defaultApi, children }: Props) {
   const [state, setState] = useState<State>(LOADING)
+  const queryClient = useQueryClient()
 
   const restore = useCallback(() => {
     api.session.refreshOnce().catch((error: unknown) => {
@@ -34,9 +39,13 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
   }, [api])
 
   useEffect(() => {
-    const stopFollowing = api.session.onChange((user, reason) =>
-      setState(user ? { ...LOADING, status: 'authenticated', user } : { ...ANONYMOUS, endedBy: reason }),
-    )
+    let userId: string | null = null
+    const stopFollowing = api.session.onChange((user, reason) => {
+      const changed = (user?.id ?? null) !== userId
+      userId = user?.id ?? null
+      if (changed) queryClient.clear() // before the state: the pages it mounts must find it empty
+      setState(user ? { ...LOADING, status: 'authenticated', user } : { ...ANONYMOUS, endedBy: reason })
+    })
     // Through the session, not straight to the state: it also has to discard a renewal in flight (007, H2).
     const stopListening = listenForLogout(() => api.session.end('logout-elsewhere'))
     restore()
@@ -44,7 +53,7 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
       stopFollowing()
       stopListening()
     }
-  }, [api, restore])
+  }, [api, queryClient, restore])
 
   const retry = useCallback(() => {
     setState(LOADING)
@@ -63,5 +72,9 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
 
   const { login, register } = api.session
   const value = useMemo(() => ({ ...state, retry, login, register, logout }), [state, retry, login, register, logout])
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      <Fragment key={state.user?.id ?? 'anonymous'}>{children}</Fragment>
+    </AuthContext.Provider>
+  )
 }
