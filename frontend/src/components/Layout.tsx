@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigation } from './Navigation'
 import { UserMenu } from './UserMenu'
 
-const brand = <span className="px-3 font-bold text-sky-800">x-challenge</span>
+const brand = <span className="shrink-0 px-3 font-bold text-sky-800">x-challenge</span>
 
 /**
  * The frame of every page but the forms (007, Q9). Phones: a bar at the top with the user, one at the bottom with the

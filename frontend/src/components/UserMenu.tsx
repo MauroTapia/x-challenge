@@ -43,7 +43,7 @@ export function UserMenu({ opens = 'down' }: { opens?: 'up' | 'down' }) {
   }
 
   return (
-    <div ref={root} className="relative" onKeyDown={closeWithEscape} onBlur={closeWhenFocusLeaves}>
+    <div ref={root} className="relative min-w-0" onKeyDown={closeWithEscape} onBlur={closeWhenFocusLeaves}>
       <button
         ref={button}
         type="button"
