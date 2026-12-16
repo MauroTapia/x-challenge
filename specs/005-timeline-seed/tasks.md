@@ -62,10 +62,10 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`, `BT/…` is `back
 
 **Independent Test**: seed an empty database, sign in with the README credentials, and read more than one page.
 
-- [ ] T009 [US3] Failing `BT/timeline/SeedIT.java`: US3 scenarios 1–5, running `scripts/seed.sql` against the migrated database
-- [ ] T010 [US3] Write `scripts/seed.sql` (D1–D3, data-model.md "Demo data")
-- [ ] T011 [US3] Write `scripts/seed.sh` per contracts/seed-command.md and check it against a real compose stack: twice in a row, started before the tables exist, and with `db` down
-- [ ] T012 [US3] README.md, Seed section: command, demo credentials, what it loads (FR-011)
+- [X] T009 [US3] Failing `BT/timeline/SeedIT.java`: US3 scenarios 1–5, running `scripts/seed.sql` against the migrated database
+- [X] T010 [US3] Write `scripts/seed.sql` (D1–D3, data-model.md "Demo data")
+- [X] T011 [US3] Write `scripts/seed.sh` per contracts/seed-command.md and check it against a real compose stack: twice in a row, started before the tables exist, and with `db` down
+- [X] T012 [US3] README.md, Seed section: command, demo credentials, what it loads (FR-011)
 
 ---
 
