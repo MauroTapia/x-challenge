@@ -28,7 +28,7 @@ No setup: module, contract, security and dependencies exist.
 
 ## Phase 2: Foundational
 
-- [ ] T001 [P] Test helper `BT/users/UsersFixture.java`: creates users through `UserRepository`, inserts follows and tweets with SQL, issues bearers with `JwtService`, and deletes everything after each test
+- [X] T001 [P] Base class `BT/users/UsersIntegrationTest.java`: creates users through `UserRepository`, inserts follows and tweets with SQL, issues bearers with `JwtService`, and deletes everything after each test
 
 **Checkpoint**: the stories can start.
 
@@ -40,12 +40,12 @@ No setup: module, contract, security and dependencies exist.
 
 ### Tests
 
-- [ ] T002 [US1] `BT/users/UserProfileIT.java` (failing): US1 scenarios 1–7; no email or password hash in the body (FR-011); `X-Request-Id` present; the `Location` returned by `POST /auth/register` answers 200 (XII.1, XII.2); the same `GET` twice gives the same answer (XII.5)
+- [X] T002 [US1] `BT/users/UserProfileIT.java` (failing): US1 scenarios 1–7; no email or password hash in the body (FR-011); `X-Request-Id` present; the `Location` returned by `POST /auth/register` answers 200 (XII.1, XII.2); the same `GET` twice gives the same answer (XII.5)
 
 ### Implementation
 
-- [ ] T003 [US1] `BE/users/domain/UserProfile.java` (data-model.md `UserProfile`) and `BE/users/infrastructure/UserQueries.java` with the profile query by username (research R1, R2)
-- [ ] T004 [US1] `BE/users/application/UserProfileService.java` (404 through `NotFoundException`), `BE/users/api/UserProfileResponse.java` and `GET /users/{username}` in `BE/users/api/UserController.java`, with `Viewer`
+- [X] T003 [US1] `BE/users/domain/UserProfile.java` (data-model.md `UserProfile`) and `BE/users/infrastructure/UserQueries.java` with the profile query by username (research R1, R2)
+- [X] T004 [US1] `BE/users/application/UserProfileService.java` (404 through `NotFoundException`), `BE/users/api/UserProfileResponse.java` and `GET /users/{username}` in `BE/users/api/UserController.java`, with `Viewer`
 
 **Checkpoint**: any profile can be read.
 
