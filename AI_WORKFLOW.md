@@ -247,3 +247,19 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   - supuso un bug de autocompletado que no existía; el test lo mostró.
 - **Lección**: jsdom no calcula layout ni cierra pestañas. Para esas dos cosas hace falta un navegador, y un E2E también
   hay que verlo en rojo en cada proyecto.
+
+### 2026-12-16 — 009-screens-users: Buscar, Perfil y `UserRow` (sin spec-kit)
+- **Delegado**: los hooks de usuarios en `src/api`, `UserRow` con el botón de seguir, la página Buscar y la página Perfil
+  con sus pestañas. Sin spec-kit, por pedido del ingeniero. Pendiente de su revisión.
+- **Lo que decidió el agente**:
+  - las listas devuelven `UserSummary`, sin `followedByMe`, así que cada fila pide el perfil de ese usuario: hasta 20
+    requests por página con sesión abierta. La alternativa es sumar `followedByMe` a los items de `UserPage`, que
+    cambia el contrato y los módulos `users` y `social`;
+  - al dejar de seguir a alguien desde tu lista de Seguidos, la fila queda hasta que volvés a entrar, para poder deshacer;
+  - la búsqueda se manda con Enter y vive en la URL (`?q=`); las pestañas también (`?tab=`);
+  - los hooks toman el cliente de `ApiContext`, para que los tests usen el de su pestaña. No se tocó el código de auth.
+- **Cómo se verificó**: Vitest con un servidor falso de usuarios que recuerda quién sigue a quién, y dos mutantes (doble
+  clic y la fila que desaparece) que hacen fallar su test. Después, contra la API real en Docker, un recorrido descartable
+  con Playwright a 320 px en Chromium y WebKit: buscar, seguir, ver la lista, dejar de seguir y editar la bio.
+- **Errores del agente**: montó el test de Buscar sin `SessionGate`; la página se montaba dos veces y fallaron 4 tests. La
+  app siempre la monta adentro.
