@@ -78,3 +78,14 @@ pendientes de su revisión.
 
 ### D13 — Logs
 - **Decisión:** INFO al crear y al borrar, solo con `tweetId` y `userId` (XI.6). Nunca el contenido.
+
+### D14 — Cursor con una fecha imposible (archivo compartido, commit propio)
+- **Decisión:** `CursorCodec.decode` acepta cualquier `Instant`, pero PostgreSQL no: un cursor fabricado con un año
+  fuera de rango terminaría en 500. Se rechaza con 400 en el codec, para que todas las listas queden cubiertas. Commit
+  `fix(shared)` aparte, porque `shared/pagination` no es de esta lane.
+- **Descartada:** validarlo solo en tweets; las demás lanes heredarían el 500.
+
+### D15 — Tests compartidos que suponían que no había endpoint de tweets
+- **Decisión:** `SpringMvcErrorsIT` usaba `GET /tweets/{id}` como "ruta que no existe". Al existir la ruta, el test
+  seguiría verde sin probar nada, así que pasa a una ruta que sí falta. `SecurityConfigIT` sigue valiendo (404 = pasó la
+  seguridad) y solo cambia su comentario.
