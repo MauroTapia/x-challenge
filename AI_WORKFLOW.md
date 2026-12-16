@@ -129,3 +129,17 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   `shared/error` (`ConflictException` con `errors[]`, el fix del 500), `shared/web/Viewer`, `ContractValidator`,
   `SecurityConfig`, `@ConfigurationPropertiesScan` en `XChallengeApplication`, `docker-compose.yml`
   (`COOKIE_SECURE`) y `docs/orca-lanes.md` (frontend-shell valida `next` con `safeNext`).
+
+### 2026-12-16 — 007-frontend-shell: tests de una carrera que no probaban nada (T005)
+- **Qué pasó**: login y registro tienen que esperar el lock de sesión, porque el 401 tardío de un refresh borra la
+  cookie recién creada (Q4). La IA escribió los tests de esa carrera primero y los vio en rojo, pero el rojo era
+  `login is not a function`: fallaban porque el método no existía, no porque hubiera una carrera. Con la
+  implementación pasaron a verde.
+- **Cómo se detectó**: con un mutante que saca el login del lock. Los dos tests de la carrera **siguieron en verde**;
+  solo falló el del tope de 8 s, por otro motivo. El test soltaba el 401 retenido apenas arrancaba el login, así que
+  el 401 llegaba primero con lock o sin él.
+- **Arreglo**: antes de soltar el 401, el test espera dos viajes completos de otros requests, sin sleeps. Un login que
+  no respeta el lock tiene tiempo de terminar antes, y entonces el 401 le borra la cookie. Con el mismo mutante ahora
+  fallan los dos.
+- **Lección**: "lo vi en rojo" no alcanza si el rojo es porque falta el código. En concurrencia, el test vale cuando
+  falla al quitar la protección, no cuando falla al no existir la función.

@@ -2,7 +2,7 @@ import type { Client } from 'openapi-fetch'
 import { ApiError } from '../errors'
 import type { paths } from '../schema'
 import { tokenStore } from '../tokenStore'
-import type { AuthResponse } from '../types'
+import type { AuthResponse, LoginRequest, RegisterRequest } from '../types'
 import { AUTH_TIMEOUT_MS, lockedWithin } from './authTimeout'
 import { withAuthLock, type AuthLock } from './withAuthLock'
 
@@ -39,8 +39,13 @@ export interface RefreshCoordinator {
    * `SessionExpiredError`. Network error or 5xx: rethrown, session kept (Q17). So is an `AuthTimeoutError`, when there
    * is no answer in time (007, Q23). */
   refreshOnce(): Promise<AuthResponse>
-  /** Starts a session from a login or register response. */
-  accept(response: AuthResponse): void
+  /**
+   * Opens the session of the user who signs in, or of the account just created. They hold the auth lock (007, Q4): a
+   * renewal in flight, here or in another tab, finishes first, so its 401 cannot delete the cookie of the new session.
+   * They throw `ApiError` if the server says no, and `AuthTimeoutError` if it does not answer in time. Never retried.
+   */
+  login(credentials: LoginRequest): Promise<void>
+  register(account: RegisterRequest): Promise<void>
   /** Ends the session open on this tab, if any: no token, user anonymous. Makes no network call. */
   end(reason: SessionEnd): void
   onChange(listener: SessionListener): () => void
@@ -94,6 +99,12 @@ export function createRefreshCoordinator(
     throw new ApiError(response.status, error)
   }
 
+  /** Runs inside the lock, so the cookie and the token in memory always belong to the same session. */
+  function open({ data, error, response }: { data?: AuthResponse; error?: unknown; response: Response }) {
+    if (!data) throw new ApiError(response.status, error)
+    accept(data)
+  }
+
   return {
     refreshOnce() {
       inFlight ??= lockedWithin(lock, timeoutMs, refresh).finally(() => {
@@ -101,7 +112,14 @@ export function createRefreshCoordinator(
       })
       return inFlight
     },
-    accept,
+    login: (credentials) =>
+      lockedWithin(lock, timeoutMs, async (signal) =>
+        open(await client.POST('/auth/login', { body: credentials, signal })),
+      ),
+    register: (account) =>
+      lockedWithin(lock, timeoutMs, async (signal) =>
+        open(await client.POST('/auth/register', { body: account, signal })),
+      ),
     end,
     onChange(listener) {
       listeners.add(listener)

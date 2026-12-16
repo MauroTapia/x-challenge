@@ -1,32 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createAuthServer, type AuthServer } from '../../test/authServer'
+import { fakeLockManager } from '../../test/fakeLockManager'
 import { API } from '../../test/handlers'
 import { server } from '../../test/server'
 import { createApi } from '../client'
-import { createAuthLock, type LockRequester } from './withAuthLock'
-
-/** A LockManager shared by the "tabs" of one test, as navigator.locks is shared by the tabs of a browser. */
-function fakeLockManager(): LockRequester & { held: number; maxHeld: number } {
-  let tail: Promise<unknown> = Promise.resolve()
-  const manager = {
-    held: 0,
-    maxHeld: 0,
-    request<T>(_name: string, _options: object, callback: () => Promise<T>): Promise<T> {
-      const run = tail.then(async () => {
-        manager.held += 1
-        manager.maxHeld = Math.max(manager.maxHeld, manager.held)
-        try {
-          return await callback()
-        } finally {
-          manager.held -= 1
-        }
-      })
-      tail = run.catch(() => undefined)
-      return run
-    },
-  }
-  return manager
-}
+import { createAuthLock } from './withAuthLock'
 
 describe('two tabs refreshing at the same moment (Q1, US3 scenario 3)', () => {
   let auth: AuthServer
