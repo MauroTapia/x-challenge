@@ -25,7 +25,7 @@ description: "Tasks for 007-frontend-shell"
 
 ## Phase 1: Setup
 
-- [ ] T001 Extend `FE/test/authServer.ts` with `POST /auth/login`, `/auth/register` and `/auth/logout` on the same rotation state: several users, configurable failures (401, 409 with `errors[]`, 400, 5xx, network), and answers that can be held and released by the test
+- [X] T001 Extend `FE/test/authServer.ts` with `POST /auth/login`, `/auth/register` and `/auth/logout` on the same rotation state: several users, configurable failures (401, 409 with `errors[]`, 400, 5xx, network), and answers that can be held and released by the test
 
 ---
 
