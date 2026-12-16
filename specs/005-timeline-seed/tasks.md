@@ -49,8 +49,8 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`, `BT/…` is `back
 
 **Independent Test**: read all pages while inserting tweets; the result is the original list.
 
-- [ ] T007 [US2] Failing `BT/timeline/TimelinePaginationIT.java`: US2 scenarios 1–5, including ties in `created_at`, inserts between pages, default 20, invalid `limit` (0, 51, text) and invalid cursors (garbage, impossible date)
-- [ ] T008 [US2] Accept `cursor` and `limit` in `BE/timeline/api/TimelineController.java`, `BE/timeline/application/TimelineService.java` and `BE/timeline/infrastructure/TimelineRepository.java` with `PageLimit`, `CursorCodec` and `CursorPage`
+- [X] T007 [US2] Failing `BT/timeline/TimelinePaginationIT.java`: US2 scenarios 1–5, including ties in `created_at`, inserts between pages, default 20, invalid `limit` (0, 51, text) and invalid cursors (garbage, impossible date)
+- [X] T008 [US2] Accept `cursor` and `limit` in `BE/timeline/api/TimelineController.java`, `BE/timeline/application/TimelineService.java` and `BE/timeline/infrastructure/TimelineRepository.java` with `PageLimit`, `CursorCodec` and `CursorPage`
 
 **Checkpoint**: `getTimeline` fulfils the contract.
 

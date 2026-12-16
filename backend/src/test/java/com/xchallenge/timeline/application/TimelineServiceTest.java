@@ -17,7 +17,8 @@ class TimelineServiceTest {
     /** SecurityConfig already rejects it; the service does not rely on the route configuration (D7). */
     @Test
     void should_reject_an_anonymous_viewer_without_reading_anything() {
-        assertThatThrownBy(() -> service.homeTimeline(Viewer.anonymous())).isInstanceOf(UnauthorizedException.class);
+        assertThatThrownBy(() -> service.homeTimeline(Viewer.anonymous(), null, null))
+                .isInstanceOf(UnauthorizedException.class);
 
         verifyNoInteractions(repository);
     }
