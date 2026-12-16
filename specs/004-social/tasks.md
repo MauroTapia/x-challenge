@@ -22,17 +22,17 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`; `BT/…` is `back
 
 ## Phase 2: Foundational
 
-- [ ] T002 Test helper `BT/social/SocialFixtures.java`: creates users (with bearer), tweets, follows and likes with JDBC, reads them back, and deletes its own users (cascade)
+- [X] T002 Test helper `BT/social/SocialFixtures.java`: creates users (with bearer), tweets, follows and likes with JDBC, reads them back, and deletes its own users (cascade)
 
 ## Phase 3: User Story 1 — Follow and unfollow a user (P1)
 
 **Goal**: idempotent follow and unfollow. **Independent test**: `FollowIT`.
 
-- [ ] T003 [US1] Failing `BT/social/FollowIT.java`: US1 scenarios 1–8, unfollowing yourself (D3), and username in another case (D4); each write twice, 204 with empty body and `X-Request-Id`, contract validated
-- [ ] T004 [P] [US1] Failing `BT/social/api/FollowControllerTest.java`: an anonymous `Viewer` on follow and unfollow throws `UnauthorizedException` and never reaches the service (FR-007, R4)
-- [ ] T005 [US1] Entity `BE/social/domain/Follow.java` with `BE/social/domain/FollowId.java`, mapping data-model.md `Follow.followerId`, data-model.md `Follow.followeeId` and data-model.md `Follow.createdAt`
-- [ ] T006 [US1] `BE/social/infrastructure/FollowRepository.java`: insert (R1) and delete (R2)
-- [ ] T007 [US1] 🔍 `BE/social/application/FollowService.java` (404, self-follow 400, `Clock`) and `BE/social/api/FollowController.java` (actor only from `Viewer`); entry in `specs/004-social/review-notes.md`
+- [X] T003 [US1] Failing `BT/social/FollowIT.java`: US1 scenarios 1–8, unfollowing yourself (D3), and username in another case (D4); each write twice, 204 with empty body and `X-Request-Id`, contract validated
+- [X] T004 [P] [US1] Failing `BT/social/api/FollowControllerTest.java`: an anonymous `Viewer` on follow and unfollow throws `UnauthorizedException` and never reaches the service (FR-007, R4)
+- [X] T005 [US1] Entity `BE/social/domain/Follow.java` with `BE/social/domain/FollowId.java`, mapping data-model.md `Follow.followerId`, data-model.md `Follow.followeeId` and data-model.md `Follow.createdAt`
+- [X] T006 [US1] `BE/social/infrastructure/FollowRepository.java`: insert (R1) and delete (R2)
+- [X] T007 [US1] 🔍 `BE/social/application/FollowService.java` (404, self-follow 400, `Clock`) and `BE/social/api/FollowController.java` (actor only from `Viewer`); entry in `specs/004-social/review-notes.md`
 
 **Checkpoint**: US1 works on its own.
 

@@ -3,7 +3,7 @@
 Prerequisites: Java 21 and Docker running.
 
 1. `cd backend && ./mvnw verify` → green: unit, ITs, ArchUnit, table ownership, coverage ≥ 85 %, Spotless.
-2. Only this module: `./mvnw verify -Dit.test='Follow*IT,Like*IT' -Dtest='Follow*Test,Like*Test' -Djacoco.skip=true`.
+2. Only this module: `./mvnw test -Dtest='Follow*,Like*,CursorCodecTest'` (Surefire runs the `*IT` too).
 
 | Scenario (spec.md) | Proof |
 |---|---|
