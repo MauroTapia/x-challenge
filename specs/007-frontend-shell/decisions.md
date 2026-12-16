@@ -104,6 +104,10 @@ Alcance pedido: pantallas de login y registro, layout con navegación y logout, 
 - **Riesgo aceptado (ingeniero):** "Reintentar" cierra la sesión que tenga el navegador **en ese momento**. Si el primer
   intento falló y después alguien entró en otra pestaña, cierra esa: la cookie es una sola y los login no se anuncian
   entre pestañas (Q18 de 001). Se acepta porque falla del lado seguro: cierra de más, nunca deja una sesión abierta.
+- **Riesgo aceptado (ingeniero, 2026-12-16):** si la pestaña se cierra apenas se hace clic en "Cerrar sesión", el request
+  puede no salir: la cookie sigue viva y abre la sesión otra vez, sin aviso. Este falla del lado inseguro y pesa en una
+  computadora compartida. La alternativa era mostrar "Cerrando sesión…" hasta que el request salga, con un tope
+  (cambia Q8). Medición en `review-notes.md`.
 - **Descartada:** ignorar el error.
 
 ### Q17 — Sesión vencida

@@ -19,6 +19,8 @@ Una entrada por tarea 🔍 desde T008, y todo lo que decidí sin consultarte. T0
 
 ## Para decidir: un logout se puede perder si la pestaña se cierra enseguida
 
+**Decidido (ingeniero, 2026-12-16): opción (a), riesgo aceptado.** Ver Q16 en `decisions.md`.
+
 - **Qué pasa:** la pantalla muestra la sesión cerrada al instante (Q8), pero el request de logout sale después: unos
   16 ms en la medición que hice, y más si otra pestaña tiene el lock de sesión. Si la pestaña se cierra o navega en ese
   hueco, el servidor no se entera y la cookie sigue abriendo la sesión. No hay aviso, porque ya no hay página.
