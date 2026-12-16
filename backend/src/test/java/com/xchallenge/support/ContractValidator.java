@@ -40,6 +40,9 @@ public final class ContractValidator {
     public static ContractValidator fromClasspath() {
         return new ContractValidator(OpenApiInteractionValidator.createForInlineApiSpecification(readSpec())
                 .withBasePathOverride("/api/v1")
+                // Merges each allOf into one schema. Otherwise every branch rejects the fields of the others as
+                // undeclared.
+                .withResolveCombinators(true)
                 // Authentication is asserted by our own tests (401 cases), not by the contract validator.
                 .withLevelResolver(LevelResolver.create()
                         .withLevel("validation.request.security", ValidationReport.Level.IGNORE)
