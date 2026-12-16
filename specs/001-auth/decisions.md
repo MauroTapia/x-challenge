@@ -248,6 +248,11 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - Lo encontró el agente en el 🔍 de T016 y lo aprobó el ingeniero. `verify` sigue devolviendo `Optional<UUID>`:
   el 401 no distingue entre vencido e inválido (ingeniero).
 
+### H4 — El interceptor podía reenviar un request como otro usuario (bug latente, 2026-12-16)
+- **Hallazgo:** detectado en el plan de 007-frontend-shell. Tras un 401, el reenvío usa el token vigente sin verificar
+  que sea del mismo usuario. No era alcanzable sin pantallas para cambiar de usuario.
+- **Decisión:** se corrige en 007 (T006). Detalle en [007, H1](../007-frontend-shell/decisions.md).
+
 ## Riesgos conocidos aceptados
 
 - Sesión deslizante sin tope absoluto (Q9).
