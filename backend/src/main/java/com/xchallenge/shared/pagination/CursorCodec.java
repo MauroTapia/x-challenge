@@ -12,6 +12,10 @@ public final class CursorCodec {
 
     private static final String SEPARATOR = "|";
 
+    /** Years 1970 to 9999. Outside PostgreSQL's range a forged date would break the query with a 500. */
+    private static final long MAX_EPOCH_SECOND =
+            Instant.parse("9999-12-31T23:59:59Z").getEpochSecond();
+
     private CursorCodec() {}
 
     public static String encode(Cursor cursor) {
@@ -35,6 +39,9 @@ public final class CursorCodec {
                 throw invalid();
             }
             long epochSecond = Long.parseLong(parts[0]);
+            if (epochSecond < 0 || epochSecond > MAX_EPOCH_SECOND) {
+                throw invalid();
+            }
             int nanos = Integer.parseInt(parts[1]);
             Instant createdAt = Instant.ofEpochSecond(epochSecond, nanos);
             return Optional.of(new Cursor(createdAt, UUID.fromString(parts[2])));

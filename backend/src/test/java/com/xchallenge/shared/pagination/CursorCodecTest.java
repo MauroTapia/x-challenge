@@ -53,4 +53,14 @@ class CursorCodecTest {
 
         assertThatThrownBy(() -> CursorCodec.decode(encoded)).isInstanceOf(BadRequestException.class);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-1000000000-01-01T00:00:00Z", "1969-12-31T23:59:59Z", "+10000-01-01T00:00:00Z"})
+    void should_reject_a_date_the_database_cannot_store_or_no_row_can_have(String createdAt) {
+        String encoded = CursorCodec.encode(new Cursor(Instant.parse(createdAt), UUID.randomUUID()));
+
+        assertThatThrownBy(() -> CursorCodec.decode(encoded))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid cursor");
+    }
 }

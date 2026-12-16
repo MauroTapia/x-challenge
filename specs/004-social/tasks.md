@@ -55,7 +55,7 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`; `BT/…` is `back
 - [ ] T013 [US3] Failing `BT/social/infrastructure/FollowSchemaIT.java`: both keyset indexes exist with the columns of data-model.md "Migration", and `follows_followee_idx` is gone
 - [ ] T014 [US3] 🔍 Migration `backend/src/main/resources/db/migration/V2026_12_16_0845__follows_keyset_indexes.sql` per data-model.md "Migration" (D7); entry in `specs/004-social/review-notes.md`
 - [ ] T015 [US3] Failing `BT/social/FollowListIT.java`: US3 scenarios 1–9, default page size of 20 (FR-009) and exactly the three `UserSummary` fields (FR-010), contract validated
-- [ ] T021 [US3] A tampered cursor with a date PostgreSQL cannot store is a 400, not a 500 (FR-011): failing case in `BT/shared/pagination/CursorCodecTest.java`, then the fix in `BE/shared/pagination/CursorCodec.java`; own `fix(shared)` commit, outside the lane (D11)
+- [X] T021 [US3] A tampered cursor with a date PostgreSQL cannot store is a 400, not a 500 (FR-011): failing case in `BT/shared/pagination/CursorCodecTest.java`, then the fix in `BE/shared/pagination/CursorCodec.java`; own `fix(shared)` commit, outside the lane (D11)
 - [ ] T016 [US3] Keyset queries in `BE/social/infrastructure/FollowRepository.java` with the projection `BE/social/infrastructure/FollowedUserRow.java` (R3, D8)
 - [ ] T017 [US3] Lists in `BE/social/application/FollowService.java` (`readOnly`) and `BE/social/api/FollowController.java` with `BE/social/api/UserSummaryResponse.java`
 
