@@ -73,6 +73,15 @@ public class UserAccountService {
         return users.findById(id).map(UserAccountService::toAccount);
     }
 
+    /**
+     * The account with this username, whatever its case (001-auth, Q7), with the username as its owner typed it. For the
+     * modules whose routes take a username; they answer 404 when it is empty.
+     */
+    @Transactional(readOnly = true)
+    public Optional<UserAccount> findAccountByUsername(String username) {
+        return users.findByUsernameIgnoreCase(username).map(UserAccountService::toAccount);
+    }
+
     private static UserAccount toAccount(User user) {
         return new UserAccount(user.getId(), user.getUsername(), user.getDisplayName());
     }
