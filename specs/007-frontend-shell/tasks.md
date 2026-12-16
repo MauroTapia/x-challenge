@@ -88,7 +88,7 @@ sign in as B, see nothing of A.
 - [X] T024 [US3] Test first in `FE/components/Layout.test.tsx` (sections for a signed-in user, the current one marked, profile points to `/u/<username>`), then `FE/components/Navigation.tsx` and `FE/components/Layout.tsx` with sidebar, bottom bar and top bar (Q9, Q20)
 - [X] T025 [US3] `frontend/e2e/layout.spec.ts`: at 320 px wide and signed in, on Chromium and WebKit, the bottom bar is visible, the sidebar is hidden, and `scrollWidth <= innerWidth`; the last check also on `/login` and `/register`; seen failing with a fixed-width element (FR-019, SC-008). File of lane 006: own commit
 - [X] T026 [US3] Test first in `FE/auth/SessionNotice.test.tsx` (failed sign-out notice with "Reintentar"; it goes away on success and on sign-in), then `FE/auth/SessionNotice.tsx` and its place in `FE/pages/LoginPage.tsx` (Q16)
-- [ ] T027 [US3] `FE/App.test.tsx`: US3 scenarios 3 and 5 through the whole app (A → sign-out → B sees nothing of A; another tab on a protected and on a public page)
+- [X] T027 [US3] `FE/App.test.tsx`: US3 scenarios 3 and 5 through the whole app (A → sign-out → B sees nothing of A; another tab on a protected and on a public page)
 
 **Checkpoint**: the required flow works in the browser from end to end.
 

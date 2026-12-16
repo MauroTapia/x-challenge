@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useParams } from 'react-router-dom'
 import { GuestOnlyRoute } from './auth/GuestOnlyRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionGate } from './auth/SessionGate'
@@ -36,7 +36,7 @@ export function App() {
                 <Routes>
                   <Route index element={<Placeholder title="Inicio" />} />
                   <Route path="search" element={<Placeholder title="Buscar" />} />
-                  <Route path="u/:username" element={<Placeholder title="Perfil" />} />
+                  <Route path="u/:username" element={<ProfilePlaceholder />} />
                 </Routes>
               </Layout>
             </ProtectedRoute>
@@ -45,4 +45,9 @@ export function App() {
       </Routes>
     </SessionGate>
   )
+}
+
+function ProfilePlaceholder() {
+  const { username } = useParams()
+  return <Placeholder title="Perfil" documentTitle={`@${username}`} />
 }
