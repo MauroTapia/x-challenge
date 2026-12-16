@@ -1,10 +1,9 @@
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
 import { formatApiError } from '../api/formatApiError'
 import type { UserPage } from '../api/types'
+import { secondaryButton } from './buttonStyles'
+import { LoadError } from './LoadError'
 import { UserRow } from './UserRow'
-
-const action =
-  'rounded-full border border-neutral-500 bg-white px-4 py-2 text-sm font-semibold hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 aria-disabled:opacity-60'
 
 interface Props {
   /** Names the list for assistive technology. */
@@ -17,26 +16,12 @@ interface Props {
 /** A paginated list of users, with its loading, empty and error states. */
 export function UserList({ label, query, empty }: Props) {
   const users = query.data?.pages.flatMap((page) => page.items)
-  const alert = query.isError && (
-    <p role="alert" className="text-sm break-words text-red-700">
-      {formatApiError(query.error)}
-    </p>
-  )
   if (!users) {
-    if (!alert) {
-      return (
-        <p role="status" className="p-4 text-neutral-600">
-          Cargando…
-        </p>
-      )
-    }
+    if (query.isError) return <LoadError error={query.error} retry={() => void query.refetch()} />
     return (
-      <div className="space-y-3 p-4">
-        {alert}
-        <button type="button" onClick={() => void query.refetch()} className={action}>
-          Reintentar
-        </button>
-      </div>
+      <p role="status" className="p-4 text-neutral-600">
+        Cargando…
+      </p>
     )
   }
   if (users.length === 0) return <p className="p-4 break-words text-neutral-600">{empty}</p>
@@ -49,9 +34,13 @@ export function UserList({ label, query, empty }: Props) {
           </li>
         ))}
       </ul>
-      {(query.hasNextPage || alert) && (
+      {(query.hasNextPage || query.isError) && (
         <div className="flex flex-col items-center gap-3 border-t border-neutral-200 p-4">
-          {alert}
+          {query.isError && (
+            <p role="alert" className="text-sm break-words text-red-700">
+              {formatApiError(query.error)}
+            </p>
+          )}
           {query.hasNextPage && (
             <button
               type="button"
@@ -59,7 +48,7 @@ export function UserList({ label, query, empty }: Props) {
               onClick={() => {
                 if (!query.isFetchingNextPage) void query.fetchNextPage()
               }}
-              className={action}
+              className={secondaryButton}
             >
               {query.isFetchingNextPage ? 'Cargando…' : 'Cargar más'}
             </button>

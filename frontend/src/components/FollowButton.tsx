@@ -5,11 +5,7 @@ import type { UserSummary } from '../api/types'
 import { useFollow, useProfile } from '../api/users'
 import { loginPath } from '../auth/loginPath'
 import { useAuth } from '../auth/useAuth'
-
-const shape =
-  'rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700'
-const filled = `${shape} border-sky-700 bg-sky-700 text-white hover:bg-sky-800`
-const outlined = `${shape} border-neutral-500 bg-white hover:bg-neutral-100`
+import { primaryButton, secondaryButton } from './buttonStyles'
 
 /** Follow or unfollow `user`. A visitor is sent to sign in, and back here. Nothing on your own account. */
 export function FollowButton({ user }: { user: UserSummary }) {
@@ -18,7 +14,7 @@ export function FollowButton({ user }: { user: UserSummary }) {
   if (viewer) return viewer.id === user.id ? null : <Toggle user={user} viewer={viewer} />
   if (status !== 'anonymous') return null
   return (
-    <Link to={loginPath(location)} aria-label={`Seguir a @${user.username}`} className={filled}>
+    <Link to={loginPath(location)} aria-label={`Seguir a @${user.username}`} className={primaryButton}>
       Seguir
     </Link>
   )
@@ -42,7 +38,7 @@ function Toggle({ user: { username }, viewer }: { user: UserSummary; viewer: Ses
         onClick={() => {
           if (!follow.isPending) follow.mutate(!profile.followedByMe)
         }}
-        className={`${profile.followedByMe ? outlined : filled} aria-disabled:opacity-60`}
+        className={profile.followedByMe ? secondaryButton : primaryButton}
       >
         {text}
       </button>
