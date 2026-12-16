@@ -193,3 +193,9 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Cómo se verificó**: tests en rojo antes de implementar; un mutante del keyset sin desempate por `id`, que atrapa el
   test de timestamps repetidos; `EXPLAIN ANALYZE` con 200 000 tweets; y `seed.sh` contra un compose real.
 - **La IA propuso X, lo cambié por Y**: _completar al revisar._
+
+### 2026-12-16 — Integración de 003, 004, 002 y 005
+- **Un bug del scaffolding que encontraron las cuatro lanes por separado**: `CursorCodec` aceptaba fechas que PostgreSQL
+  no puede guardar, y un cursor fabricado terminaba en 500 en vez de 400. Cada agente lo corrigió en `shared` en un
+  commit propio. Al integrar quedó la versión de 003 (1970–9999), con el test de bordes de 005. Para la próxima: un
+  arreglo en `shared` se mergea primero a `main` y las demás lanes rebasean.
