@@ -40,11 +40,11 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`; `BT/…` is `back
 
 **Goal**: idempotent like and unlike. **Independent test**: `LikeIT`.
 
-- [ ] T008 [US2] Failing `BT/social/LikeIT.java`: US2 scenarios 1–8, plus an id that is not a UUID → 400 (D2); each write twice, 204 with empty body and `X-Request-Id`, contract validated
-- [ ] T009 [P] [US2] Failing `BT/social/api/LikeControllerTest.java`: an anonymous `Viewer` on like and unlike throws `UnauthorizedException` and never reaches the service (FR-007, R4)
-- [ ] T010 [US2] Entity `BE/social/domain/Like.java` with `BE/social/domain/LikeId.java`, mapping data-model.md `Like.userId`, data-model.md `Like.tweetId` and data-model.md `Like.createdAt`
-- [ ] T011 [US2] `BE/social/infrastructure/LikeRepository.java`: insert (R1), delete (R2) and a SELECT on `tweets` that ignores deleted ones
-- [ ] T012 [US2] 🔍 `BE/social/application/LikeService.java` and `BE/social/api/LikeController.java` (actor only from `Viewer`); entry in `specs/004-social/review-notes.md`
+- [X] T008 [US2] Failing `BT/social/LikeIT.java`: US2 scenarios 1–8, plus an id that is not a UUID → 400 (D2); each write twice, 204 with empty body and `X-Request-Id`, contract validated
+- [X] T009 [P] [US2] Failing `BT/social/api/LikeControllerTest.java`: an anonymous `Viewer` on like and unlike throws `UnauthorizedException` and never reaches the service (FR-007, R4)
+- [X] T010 [US2] Entity `BE/social/domain/Like.java` with `BE/social/domain/LikeId.java`, mapping data-model.md `Like.userId`, data-model.md `Like.tweetId` and data-model.md `Like.createdAt`
+- [X] T011 [US2] `BE/social/infrastructure/LikeRepository.java`: insert (R1), delete (R2) and a SELECT on `tweets` that ignores deleted ones
+- [X] T012 [US2] 🔍 `BE/social/application/LikeService.java` and `BE/social/api/LikeController.java` (actor only from `Viewer`); entry in `specs/004-social/review-notes.md`
 
 **Checkpoint**: US2 works without US1.
 

@@ -16,3 +16,13 @@ Autorización y migraciones escritas por el agente con permiso del ingeniero (20
   - "seguirse a uno mismo" compara ids, no usernames.
 - **Tests:** `FollowIT` (401, 400, 404, dirección del follow) y `FollowControllerTest`.
 - `SecurityConfig` **no cambió**: `POST` y `DELETE` caen en `anyRequest().authenticated()`.
+
+### A2 — Like y unlike
+- **Archivos:** `BE/social/api/LikeController.java` (`like`, `unlike`, `requireUser`),
+  `BE/social/application/LikeService.java` y `existsTweet` en `BE/social/infrastructure/LikeRepository.java`.
+- **Qué mirar:**
+  - quien da like sale solo de `Viewer`;
+  - `existsTweet` filtra `deleted_at is null`: un tweet borrado responde 404 también en `DELETE`;
+  - no hace falta ser el autor, ni hay regla contra el like propio (D5);
+  - los dos argumentos de `insertIfAbsent` son `UUID`: verificar que estén en el orden (usuario, tweet).
+- **Tests:** `LikeIT` (401, 404, likes ajenos intactos) y `LikeControllerTest`.
