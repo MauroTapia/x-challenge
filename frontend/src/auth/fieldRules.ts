@@ -6,4 +6,10 @@ export const FIELD_RULES = {
   password: 'Al menos 8 caracteres; si es muy larga, acortala',
 } as const
 
+/** Signing in only needs both to be there (007, Q12): the rules of a password are not for whoever is guessing one. */
+export const LOGIN_RULES = {
+  email: 'Escribí tu email',
+  password: 'Escribí tu contraseña',
+} as const
+
 export type AuthField = keyof typeof FIELD_RULES

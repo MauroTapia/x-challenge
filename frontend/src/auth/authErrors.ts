@@ -2,16 +2,14 @@ import { ApiError } from '../api/errors'
 import { formatApiError } from '../api/formatApiError'
 import { AuthTimeoutError } from '../api/session/authTimeout'
 import type { FieldErrors, Failure } from '../components/form/useForm'
-import { FIELD_RULES } from './fieldRules'
-import type { RegisterValues } from './validation'
+import { FIELD_RULES, LOGIN_RULES } from './fieldRules'
+import type { LoginValues, RegisterValues } from './validation'
 
 /**
  * What the forms show when the server says no (007, Q7; data-model.md "Messages by status and field"). The status and the
  * name of the field decide, never the words of the server: those are for developers, in English, and may change.
  * Anything not foreseen goes to `formatApiError`, with its request id.
  */
-
-type LoginValues = { email: string; password: string }
 
 const TAKEN: FieldErrors<RegisterValues> = {
   email: 'Ese email ya está en uso',
@@ -27,7 +25,7 @@ export function explainLoginError(error: unknown): Failure<LoginValues> {
   if (error instanceof ApiError && error.status === 401) {
     return { form: 'Email o contraseña incorrectos', empty: 'password' } // does not say which one (001, Q5)
   }
-  return rejectedFields<LoginValues>(error, 400, { email: FIELD_RULES.email, password: FIELD_RULES.password })
+  return rejectedFields<LoginValues>(error, 400, { email: FIELD_RULES.email, password: LOGIN_RULES.password })
 }
 
 export function explainRegisterError(error: unknown): RegisterFailure {

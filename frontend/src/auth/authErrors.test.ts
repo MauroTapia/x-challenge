@@ -4,7 +4,7 @@ import { NETWORK_ERROR } from '../api/formatApiError'
 import { AuthTimeoutError } from '../api/session/authTimeout'
 import { problem } from '../test/authServer'
 import { explainLoginError, explainRegisterError } from './authErrors'
-import { FIELD_RULES } from './fieldRules'
+import { FIELD_RULES, LOGIN_RULES } from './fieldRules'
 
 const withFields = (status: number, fields: string[], message = 'whatever the server says') =>
   new ApiError(status, { ...problem(status, 'Title', 'req-1'), errors: fields.map((field) => ({ field, message })) })
@@ -19,6 +19,10 @@ describe('explainLoginError (007, Q7, Q19)', () => {
 
   it('puts the rule of the field on a field the server rejects', () => {
     expect(explainLoginError(withFields(400, ['email']))).toEqual({ fields: { email: FIELD_RULES.email } })
+  })
+
+  it('does not mention the rules of registration if the server rejects the password', () => {
+    expect(explainLoginError(withFields(400, ['password']))).toEqual({ fields: { password: LOGIN_RULES.password } })
   })
 })
 

@@ -1,5 +1,5 @@
 import type { FieldErrors } from '../components/form/useForm'
-import { FIELD_RULES, type AuthField } from './fieldRules'
+import { FIELD_RULES, LOGIN_RULES, type AuthField } from './fieldRules'
 
 export type RegisterValues = Record<AuthField, string>
 
@@ -21,4 +21,13 @@ export function validateRegister(values: RegisterValues): FieldErrors<RegisterVa
     if (!REGISTER_CHECKS[field](values[field])) errors[field] = FIELD_RULES[field]
   }
   return errors
+}
+
+export type LoginValues = { email: string; password: string }
+
+export function validateLogin({ email, password }: LoginValues): FieldErrors<LoginValues> {
+  return {
+    ...(email.trim() === '' && { email: LOGIN_RULES.email }),
+    ...(password === '' && { password: LOGIN_RULES.password }),
+  }
 }
