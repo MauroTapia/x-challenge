@@ -40,7 +40,7 @@ No setup: module, contract, security and dependencies exist.
 
 ### Tests
 
-- [ ] T002 [US1] `BT/users/UserProfileIT.java` (failing): US1 scenarios 1–7; no email or password hash in the body (FR-011); `X-Request-Id` present; the `Location` returned by `POST /auth/register` answers 200 (XII.1, XII.2)
+- [ ] T002 [US1] `BT/users/UserProfileIT.java` (failing): US1 scenarios 1–7; no email or password hash in the body (FR-011); `X-Request-Id` present; the `Location` returned by `POST /auth/register` answers 200 (XII.1, XII.2); the same `GET` twice gives the same answer (XII.5)
 
 ### Implementation
 
@@ -59,7 +59,7 @@ No setup: module, contract, security and dependencies exist.
 
 - [ ] T005 [P] [US2] `BT/users/api/UpdateProfileRequestTest.java` (failing): trimming; limits in code points with emoji, at the limit and one over; blank name; NUL (data-model.md `UpdateProfileRequest.displayName`, `UpdateProfileRequest.bio`)
 - [ ] T006 [P] [US2] `BT/users/application/UserProfileServiceTest.java` (failing): no field → 400 without writing; no viewer or missing account → 401
-- [ ] T007 [US2] `BT/users/OwnProfileIT.java` (failing): US2 scenarios 1–9, the account that no longer exists, and an `id`/`username` in the body that changes nobody else (D10)
+- [ ] T007 [US2] `BT/users/OwnProfileIT.java` (failing): US2 scenarios 1–9, the account that no longer exists, and an `id`/`username` in the body that changes nobody else (D10); `GET` and `PATCH` twice give the same answer (XII.5)
 
 ### Implementation
 
@@ -77,7 +77,7 @@ No setup: module, contract, security and dependencies exist.
 ### Tests
 
 - [ ] T010 [US3] `BT/shared/pagination/CursorCodecTest.java` (failing): a well-formed cursor with a date PostgreSQL cannot store → 400; then the fix in `BE/shared/pagination/CursorCodec.java`. Shared file: own commit (research R6)
-- [ ] T011 [US3] `BT/users/UserSearchIT.java` (failing): US3 scenarios 1–8, NUL in `q`, default page size, no email or match by email (FR-011), and the index of T012 exists
+- [ ] T011 [US3] `BT/users/UserSearchIT.java` (failing): US3 scenarios 1–8, NUL in `q`, default page size, no email or match by email (FR-011), the same `GET` twice gives the same answer (XII.5), and the index of T012 exists
 
 ### Implementation
 
