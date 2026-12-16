@@ -1,5 +1,13 @@
 <!--
-Sync Impact Report
+Sync Impact Report (1.2.0)
+- Version change: 1.1.0 → 1.2.0 (MINOR: principle III gains an exception, nothing removed)
+- Modified principle: III. Modular monolith by feature → a module may read another module's tables with SQL from its
+  own `infrastructure`; only the owner of a table writes it. Enforced by TableOwnershipTest
+- Reason: profile counters, `likeCount`, `likedByMe` and `followedByMe` cross modules; going through `application` would
+  create cycles (users ↔ social) or N+1 queries. It was a decision pending validation in docs/orca-lanes.md
+- Templates: not modified (read the constitution at runtime)
+
+Previous report (1.1.0)
 - Version change: 1.0.0 → 1.1.0 (MINOR: new principles and materially expanded guidance, nothing removed)
 - Modified principles:
   - V. One error format → V. Errors: one format, one place (exception hierarchy, logging per status class,
@@ -71,6 +79,9 @@ A rule nobody can check is not a rule: propose its check or drop it.
 - Controllers never touch repositories. Entities never leave the module through an API: controllers return DTOs.
 - A module may call another module **only** through that module's `application` package. Never import another
   module's `domain` or `infrastructure`.
+- **Exception, reads only:** a module may read another module's tables with SQL, from its own `infrastructure`. Each
+  table is written only by the module that owns it; no other module maps it to an entity. The owners are listed in
+  `docs/orca-lanes.md`. **[test]** `TableOwnershipTest`.
 - `shared` holds cross-cutting code only (errors, pagination, security plumbing). It depends on no feature module.
 - Constructor injection only; no field `@Autowired`. No Lombok on JPA entities.
 
@@ -235,4 +246,4 @@ This constitution supersedes any other practice or agent suggestion. An agent th
 asks; it does not work around it. Amendments are made by the engineer only, in their own commit
 (`docs(constitution): …`), bumping the version.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 1.2.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-16
