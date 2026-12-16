@@ -3,6 +3,7 @@ import { GuestOnlyRoute } from './auth/GuestOnlyRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionGate } from './auth/SessionGate'
 import { Layout } from './components/Layout'
+import { LoginPage } from './pages/LoginPage'
 import { Placeholder } from './pages/Placeholder'
 import { RegisterPage } from './pages/RegisterPage'
 
@@ -11,7 +12,14 @@ export function App() {
   return (
     <SessionGate>
       <Routes>
-        <Route path="/login" element={<Placeholder title="Iniciar sesión" />} />
+        <Route
+          path="/login"
+          element={
+            <GuestOnlyRoute>
+              <LoginPage />
+            </GuestOnlyRoute>
+          }
+        />
         <Route
           path="/register"
           element={

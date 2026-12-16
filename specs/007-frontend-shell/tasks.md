@@ -72,8 +72,8 @@ email and see the field.
 session, sign in, land on `/`, reload.
 
 - [X] T020 [P] [US2] Test first in `FE/auth/validation.test.ts`, then the sign-in rules in `FE/auth/validation.ts`, implementing data-model.md `Sign-in.email` and data-model.md `Sign-in.password`
-- [ ] T021 [US2] `FE/pages/LoginPage.test.tsx` (failing): US2 scenarios 1–3 and 6–8 (4 is T005; 5, the reload, is `frontend/e2e/session.spec.ts`, also on WebKit), `autocomplete` values, after a 401 the email is kept and the empty password has focus, the form works when the start-up renewal failed (US5 scenario 3), an unexpected failure shows its request id (US5 scenario 6)
-- [ ] T022 [US2] `FE/pages/LoginPage.tsx` and its route in `FE/App.tsx`
+- [X] T021 [US2] `FE/pages/LoginPage.test.tsx` (failing): US2 scenarios 1–3 and 6–8 (4 is T005; 5, the reload, is `frontend/e2e/session.spec.ts`, also on WebKit), `autocomplete` values, after a 401 the email is kept and the empty password has focus, the form works when the start-up renewal failed (US5 scenario 3), an unexpected failure shows its request id (US5 scenario 6)
+- [X] T022 [US2] `FE/pages/LoginPage.tsx` and its route in `FE/App.tsx`
 
 **Checkpoint**: register, sign in and reload work in the browser.
 
