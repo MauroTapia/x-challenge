@@ -22,7 +22,7 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 
 ## Phase 1: Setup — contract first
 
-- [ ] T001 Add the missing `400` responses to `contracts/openapi.yaml` per contracts/openapi-changes.md (D7, FR-013); commit `feat(api)`
+- [X] T001 Add the missing `400` responses to `contracts/openapi.yaml` per contracts/openapi-changes.md (D7, FR-013); commit `feat(api)`
 
 ## Phase 2: Foundational (shared files, separate commits)
 
