@@ -4,9 +4,12 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { tokenStore } from '../api/tokenStore'
 import { SessionGate } from '../auth/SessionGate'
-import { BOB, createAuthServer } from '../test/authServer'
+import { ADA, BOB, createAuthServer } from '../test/authServer'
+import { aTweet, createTweetServer } from '../test/handlers/tweets'
 import { renderSession } from '../test/renderSession'
+import { server } from '../test/server'
 import { createUsersServer } from '../test/usersServer'
+import { HomePage } from './HomePage'
 import { ProfilePage } from './ProfilePage'
 
 describe('ProfilePage', () => {
@@ -21,6 +24,7 @@ describe('ProfilePage', () => {
     const page = (
       <SessionGate>
         <Routes>
+          <Route path="/" element={<HomePage />} />
           <Route path="/u/:username" element={<ProfilePage />} />
         </Routes>
       </SessionGate>
@@ -69,6 +73,40 @@ describe('ProfilePage', () => {
     await userEvent.click(await button('Seguir a @bob'))
 
     expect(await people('Seguidores')).toEqual(['/u/ada'])
+  })
+
+  it('lists only the tweets of that user', async () => {
+    const { open } = setup()
+    server.use(
+      ...createTweetServer([aTweet({ content: 'from Bob' }), aTweet({ author: ADA, content: 'from Ada' })]).handlers,
+    )
+    open()
+
+    const tweets = within(await screen.findByRole('region', { name: 'Tweets' }))
+    expect(await tweets.findByText('from Bob')).toBeInTheDocument()
+    expect(tweets.queryByText('from Ada')).not.toBeInTheDocument()
+  })
+
+  it('says when that user has written nothing', async () => {
+    setup().open()
+
+    expect(await screen.findByText('@bob todavía no publicó nada.')).toBeInTheDocument()
+  })
+
+  it('shows on your home the tweets of someone you just followed', async () => {
+    const { open } = setup({ route: '/' })
+    const tweets = createTweetServer()
+    server.use(...tweets.handlers)
+    const view = open()
+    await screen.findByText(/Todavía no hay tweets/)
+
+    await view.goTo('/u/bob')
+    await userEvent.click(await button('Seguir a @bob'))
+    await button('Dejar de seguir a @bob')
+    tweets.state.tweets = [aTweet({ content: 'from Bob' })]
+    await view.goTo('/')
+
+    expect(await screen.findByText('from Bob')).toBeInTheDocument()
   })
 
   it('has tabs for the tweets, the followers and the followed, kept in the address', async () => {
@@ -134,6 +172,29 @@ describe('ProfilePage', () => {
       await view.goTo('/u/bob')
       await button('Seguir a @bob')
       expect(screen.queryByRole('button', { name: 'Editar bio' })).not.toBeInTheDocument()
+    })
+
+    it('counts your tweets again when you delete one or publish another', async () => {
+      const { users, open } = setup({ route: '/u/ada' })
+      users.add({ ...ADA, tweetsCount: 1 })
+      server.use(...createTweetServer([aTweet({ author: ADA, content: 'from Ada' })]).handlers)
+      const view = open()
+      await screen.findByText('from Ada')
+      expect(await counters()).toContain('1 tweet')
+
+      users.add({ ...ADA, tweetsCount: 0 })
+      await userEvent.click(await button('Borrar'))
+      await userEvent.click(await button('Sí, borrar'))
+      await waitFor(async () => expect(await counters()).toContain('0 tweets'))
+      expect(screen.queryByText('from Ada')).not.toBeInTheDocument()
+
+      await view.goTo('/')
+      users.add({ ...ADA, tweetsCount: 1 })
+      await userEvent.type(screen.getByRole('textbox'), 'again')
+      await userEvent.click(await button('Publicar'))
+      await screen.findByText('again')
+      await view.goTo('/u/ada')
+      await waitFor(async () => expect(await counters()).toContain('1 tweet'))
     })
 
     it('cancels without saving', async () => {

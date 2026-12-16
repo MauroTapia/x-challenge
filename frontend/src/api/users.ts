@@ -1,17 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useApi } from './apiContext'
+import { tweetKeys, userKeys, type FollowListKind } from './queryKeys'
 import { idempotentMutationRetry } from './retry'
 import type { UserPage, UserProfile } from './types'
 import { unwrap } from './unwrap'
-
-export type FollowListKind = 'followers' | 'following'
-
-/** Usernames ignore case in the API, so /u/Ada and /u/ada share their entries. */
-export const userKeys = {
-  profile: (username: string) => ['users', 'profile', username.toLowerCase()] as const,
-  list: (username: string, kind: FollowListKind) => ['users', kind, username.toLowerCase()] as const,
-  search: (text: string) => ['users', 'search', text] as const,
-}
 
 export function useProfile(username: string, { enabled = true }: { enabled?: boolean } = {}) {
   const api = useApi()
@@ -79,6 +71,7 @@ export function useFollow(username: string, viewer: string) {
       void queryClient.invalidateQueries({ queryKey: userKeys.profile(username) })
       void queryClient.invalidateQueries({ queryKey: userKeys.profile(viewer) })
       void queryClient.invalidateQueries({ queryKey: userKeys.list(username, 'followers') })
+      void queryClient.invalidateQueries({ queryKey: tweetKeys.timeline })
       // Not read again while it is on screen: the row would vanish under the finger, with no way to undo.
       void queryClient.invalidateQueries({ queryKey: userKeys.list(viewer, 'following'), refetchType: 'none' })
     },

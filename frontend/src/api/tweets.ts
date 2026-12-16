@@ -7,17 +7,11 @@ import {
 } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError } from './errors'
+import { tweetKeys, userKeys } from './queryKeys'
 import { idempotentMutationRetry } from './retry'
 import type { Tweet, TweetPage } from './types'
 
 type TweetPages = InfiniteData<TweetPage, string | null>
-
-/** Every list of tweets hangs from `all`, so a change to a tweet reaches all of them. No user id in the keys (007). */
-const tweetKeys = {
-  all: ['tweets'] as const,
-  timeline: ['tweets', 'timeline'] as const,
-  byUser: (username: string) => ['tweets', 'user', username.toLowerCase()] as const,
-}
 
 /** The body of a 2xx answer, or the ApiError that screens and retries understand. */
 function bodyOf<T>({ data, error, response }: { data?: T; error?: unknown; response: Response }): T {
@@ -98,6 +92,7 @@ export function useCreateTweet() {
   return useMutation({
     mutationFn: async (content: string) => bodyOf(await api.POST('/tweets', { body: { content } })),
     onSuccess: async (tweet) => {
+      void queryClient.invalidateQueries({ queryKey: userKeys.profile(tweet.author.username) }) // its tweetsCount
       await Promise.all([
         changeLists(queryClient, prepend(tweet), tweetKeys.timeline),
         changeLists(queryClient, prepend(tweet), tweetKeys.byUser(tweet.author.username)),
@@ -138,10 +133,12 @@ export function useDeleteTweet() {
       const result = await api.DELETE('/tweets/{id}', { params: { path: { id } } })
       if (result.response.status !== 404) bodyOf(result) // 404: deleted somewhere else, which is what was wanted
     },
-    onSuccess: (_, id) =>
-      changeLists(
+    onSuccess: (_, id) => {
+      void queryClient.invalidateQueries({ queryKey: userKeys.profiles }) // the tweetsCount of the author
+      return changeLists(
         queryClient,
         changeItems((items) => items.filter((tweet) => tweet.id !== id)),
-      ),
+      )
+    },
   })
 }
