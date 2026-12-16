@@ -181,3 +181,15 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Verificación**: cada test visto en rojo antes del código, planes de ejecución con 100 000 usuarios (`research.md`) y
   el quickstart contra la aplicación levantada.
 - **Fuera de lane, en commits propios**: `CursorCodec` y `ContractValidator`.
+
+### 2026-12-16 — 005-timeline-seed: timeline y seed
+- **Delegado**: la feature entera, de la spec a la implementación, sin frenar entre tareas. El ingeniero fijó el
+  alcance y las reglas y revisa al final, con `specs/005-timeline-seed/review-notes.md` como guía.
+- **Decisiones que tomó la IA** (`specs/005-timeline-seed/decisions.md`, D1–D7): la principal es que el seed es un script
+  SQL fuera de los módulos, porque ningún módulo puede escribir tablas ajenas y los de tweets y social todavía no
+  estaban en la rama.
+- **Lo que encontró la IA**: un cursor manipulado con una fecha imposible pasaba el `CursorCodec` compartido y llegaba a
+  la query, que PostgreSQL rechaza. Se arregló en `shared`, en un commit aparte.
+- **Cómo se verificó**: tests en rojo antes de implementar; un mutante del keyset sin desempate por `id`, que atrapa el
+  test de timestamps repetidos; `EXPLAIN ANALYZE` con 200 000 tweets; y `seed.sh` contra un compose real.
+- **La IA propuso X, lo cambié por Y**: _completar al revisar._

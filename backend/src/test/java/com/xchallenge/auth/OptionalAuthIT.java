@@ -98,8 +98,8 @@ class OptionalAuthIT extends IntegrationTest {
     void should_let_a_valid_bearer_through_a_protected_route() throws Exception {
         String bearer = "Bearer " + jwtService.issue(UUID.randomUUID()).value();
 
-        // no timeline controller yet (lane 005): passing security means 404 instead of 401
         mockMvc.perform(get("/api/v1/timeline").header(HttpHeaders.AUTHORIZATION, bearer))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(contract.matches());
     }
 }

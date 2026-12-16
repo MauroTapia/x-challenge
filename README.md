@@ -28,8 +28,21 @@ docker compose up -d --build
 
 ### Seed
 
-_Pendiente (lane 005)._ Un comando idempotente que carga 10+ usuarios con tweets, follows y likes cruzados.
-Credenciales de un usuario de ejemplo: _pendiente_.
+Con el stack levantado (o solo `db` y el backend corriendo):
+
+```bash
+./scripts/seed.sh
+```
+
+Carga 12 usuarios con 48 tweets, follows y likes cruzados. Solo necesita Docker, espera hasta 60 s a que el backend
+cree las tablas y se puede repetir: no duplica ni modifica lo que ya existe.
+
+| Email | Password | Qué se ve |
+|---|---|---|
+| `ana_dev@example.com` | `demo1234` | Timeline de más de una página, para probar el scroll infinito |
+
+Los demás usuarios tienen la misma password; por ejemplo, `bruno_ux@example.com` o `carla_data@example.com`. Son
+credenciales públicas de demo: no corras el seed en un entorno real.
 
 ### Modo desarrollo
 

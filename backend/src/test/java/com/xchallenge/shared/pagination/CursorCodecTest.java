@@ -65,4 +65,12 @@ class CursorCodecTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessage("Invalid cursor");
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1970-01-01T00:00:00Z", "9999-12-31T23:59:59.999999Z"})
+    void should_accept_a_cursor_at_the_edges_of_the_range(String createdAt) {
+        Cursor cursor = new Cursor(Instant.parse(createdAt), UUID.randomUUID());
+
+        assertThat(CursorCodec.decode(CursorCodec.encode(cursor))).contains(cursor);
+    }
 }
