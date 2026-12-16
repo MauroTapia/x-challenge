@@ -67,6 +67,18 @@ class UserRepositoryIT extends IntegrationTest {
         assertThat(users.findByEmailIgnoreCase("grace@example.com")).isEmpty();
     }
 
+    @Test
+    void should_load_a_user_by_username_ignoring_case_and_return_it_as_typed() {
+        User saved = users.saveAndFlush(User.register("Ada_L", "ada@example.com", "$2a$10$hash", "Ada", NOW));
+        users.saveAndFlush(User.register("AdaXL", "other@example.com", "$2a$10$hash", "Other", NOW));
+
+        assertThat(users.findByUsernameIgnoreCase("aDA_l")).get().satisfies(found -> {
+            assertThat(found.getId()).isEqualTo(saved.getId());
+            assertThat(found.getUsername()).isEqualTo("Ada_L");
+        });
+        assertThat(users.findByUsernameIgnoreCase("grace")).isEmpty();
+    }
+
     // UserAccountService maps a lost registration race by these constraint names (research R2)
     @Test
     void should_report_the_email_index_name_when_an_email_is_taken_with_other_case() {

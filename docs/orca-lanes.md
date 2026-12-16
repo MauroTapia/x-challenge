@@ -52,9 +52,22 @@ Archivos compartidos y cómo se cambian:
   (`frontend/src/api/session/safeNext.ts`, de la lane 001-auth) antes de navegar; nunca se navega a un `next`
   crudo (open redirect, decisión Q17 de 001-auth). La sesión se inicia con `session.accept(response)` y se lee con
   `useAuth()` de `src/auth`.
-- **Lecturas entre módulos**: las escrituras pasan por el servicio del módulo dueño. Los contadores del perfil
-  (tweets, seguidores, seguidos) se leen con una query de solo lectura en `users/infrastructure` para no crear un
-  ciclo `users ↔ social`. *Decisión a validar con `/grill-me` en la spec de 002.*
+- **Buscar un usuario por username**: `UserAccountService.findAccountByUsername` (módulo `users`), que no distingue
+  mayúsculas. Vacío → 404. Ninguna lane agrega su propia búsqueda.
+- **Lecturas entre módulos**: un módulo puede **leer** tablas de otro con SQL, desde su propia `infrastructure`
+  (contadores del perfil, `likeCount`, `likedByMe`, `followedByMe`, si un tweet existe). Así no hay ciclos como
+  `users ↔ social` ni consultas N+1. Reglas:
+  - solo `SELECT`: **cada tabla la escribe su módulo dueño**. Lo verifica `TableOwnershipTest`, y una tabla nueva
+    suma su dueño ahí, en el commit de su migración;
+  - no se importan clases de otro módulo ni se mapean sus tablas con entidades;
+  - quien lee respeta los filtros del dueño: un tweet borrado es `deleted_at IS NOT NULL` y no se cuenta ni se muestra.
+
+  | Tabla | Dueño |
+  |---|---|
+  | `refresh_tokens` | `auth` |
+  | `users` | `users` |
+  | `tweets` | `tweets` |
+  | `follows`, `likes` | `social` |
 
 ## Cómo correrlo en Orca
 

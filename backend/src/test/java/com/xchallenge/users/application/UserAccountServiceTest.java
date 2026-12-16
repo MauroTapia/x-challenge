@@ -133,6 +133,18 @@ class UserAccountServiceTest {
         assertThat(service.findAccount(UUID.randomUUID())).isEmpty();
     }
 
+    @Test
+    void should_find_an_account_by_username() {
+        User ada = User.register("Ada_L", "ada@example.com", "$2a$10$hash", "Ada", NOW);
+        when(users.findByUsernameIgnoreCase("ada_l")).thenReturn(Optional.of(ada));
+
+        assertThat(service.findAccountByUsername("ada_l")).get().satisfies(account -> {
+            assertThat(account.username()).isEqualTo("Ada_L");
+            assertThat(account.displayName()).isEqualTo("Ada");
+        });
+        assertThat(service.findAccountByUsername("nobody")).isEmpty();
+    }
+
     private static DataIntegrityViolationException uniqueViolation(String constraint) {
         var cause = new org.hibernate.exception.ConstraintViolationException(
                 "duplicate key value violates unique constraint", new SQLException("23505"), constraint);
