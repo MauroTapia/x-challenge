@@ -10,6 +10,9 @@ constitución y `docs/rfc.md`. Cada una lleva la alternativa descartada.
 - **Ojo:** el test solo mira `src/main/java` por módulo, así que no ve este script. No es un módulo, sino una
   herramienta de desarrollo, pero escribe `users`, `tweets`, `follows` y `likes`: si cambia el esquema, hay que
   actualizarlo. `SeedIT` lo corre contra las migraciones reales y avisa si se rompe.
+- **Excepción justificada, aceptada por el ingeniero (2026-12-16):** `scripts/seed.sql` escribe tablas de varios módulos
+  (`users`, `tweets`, `follows`, `likes`). Vale solo para este script, que carga datos de demo y no forma parte de la
+  aplicación. En `src/main/java` la regla III sigue igual: cada tabla la escribe solo su módulo.
 - **Descartado:** un `CommandLineRunner` en Java (o viola la regla, o la esquiva desde un paquete sin dueño); un
   seeder por módulo (toca `tweets/**` y `social/**`, que están en otras lanes); un script contra la API (los endpoints
   de tweets y social no están en esta rama, no sería idempotente y todos los tweets tendrían la hora actual).
