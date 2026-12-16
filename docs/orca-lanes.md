@@ -52,6 +52,10 @@ Archivos compartidos y cómo se cambian:
   (`frontend/src/api/session/safeNext.ts`, de la lane 001-auth) antes de navegar; nunca se navega a un `next`
   crudo (open redirect, decisión Q17 de 001-auth). La sesión se inicia con `session.accept(response)` y se lee con
   `useAuth()` de `src/auth`.
+- **Contador de 280 en las pantallas** (`frontend-*`): el backend cuenta puntos de código Unicode, no unidades UTF-16, y
+  recorta los espacios de las puntas antes de contar (003-tweets, D4 y D5). En el front se cuenta con
+  `[...texto.trim()].length`, nunca con `texto.length`, que cuenta un emoji simple como 2. Tampoco sirve `maxLength` en
+  el `<textarea>`, porque cuenta igual que `.length`. El test del compositor incluye un tweet de 280 emojis.
 - **Buscar un usuario por username**: `UserAccountService.findAccountByUsername` (módulo `users`), que no distingue
   mayúsculas. Vacío → 404. Ninguna lane agrega su propia búsqueda.
 - **Lecturas entre módulos**: un módulo puede **leer** tablas de otro con SQL, desde su propia `infrastructure`
