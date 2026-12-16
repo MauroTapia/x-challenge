@@ -1,9 +1,11 @@
 package com.xchallenge.tweets.api;
 
 import com.xchallenge.shared.error.UnauthorizedException;
+import com.xchallenge.shared.pagination.CursorPage;
 import com.xchallenge.shared.web.Viewer;
 import com.xchallenge.tweets.application.TweetCommandService;
 import com.xchallenge.tweets.application.TweetQueryService;
+import com.xchallenge.tweets.application.TweetView;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The operations of the contract tag tweets. */
@@ -40,6 +43,17 @@ public class TweetController {
     @GetMapping("/tweets/{id}")
     public TweetResponse get(@PathVariable UUID id, Viewer viewer) {
         return TweetResponse.of(queries.get(id, viewer.userId()));
+    }
+
+    /** The user's tweets, newest first. */
+    @GetMapping("/users/{username}/tweets")
+    public CursorPage<TweetResponse> listByAuthor(
+            @PathVariable String username,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit,
+            Viewer viewer) {
+        CursorPage<TweetView> page = queries.listByAuthor(username, cursor, limit, viewer.userId());
+        return new CursorPage<>(page.items().stream().map(TweetResponse::of).toList(), page.nextCursor());
     }
 
     /** 204, also when its author repeats it (XII.3, XII.5). */

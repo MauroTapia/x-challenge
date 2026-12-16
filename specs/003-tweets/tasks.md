@@ -75,12 +75,12 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 
 ### Tests
 
-- [ ] T018 [US3] `BT/tweets/UserTweetsIT.java`: pages 2+2+1 with null cursor at the end; create and delete between pages; equal instants; deleted and other users' tweets excluded; likes per viewer; username in other case, unknown → 404, empty page; called twice; default 20; limit 0, 51 and text → 400; tampered cursor and impossible date → 400; 401 invalid bearer; one tweets query per page whatever its size (SC-005)
+- [X] T018 [US3] `BT/tweets/UserTweetsIT.java`: pages 2+2+1 with null cursor at the end; create and delete between pages; equal instants; deleted and other users' tweets excluded; likes per viewer; username in other case, unknown → 404, empty page; called twice; default 20; limit 0, 51 and text → 400; tampered cursor and impossible date → 400; 401 invalid bearer; one tweets query per page whatever its size (SC-005)
 
 ### Implementation
 
-- [ ] T019 [US3] Keyset list in `BE/tweets/infrastructure/TweetViewQueries.java` (research.md R2) and `listByAuthor` in `BE/tweets/application/TweetQueryService.java`
-- [ ] T020 [US3] `GET /users/{username}/tweets` in `BE/tweets/api/TweetController.java`
+- [X] T019 [US3] Keyset list in `BE/tweets/infrastructure/TweetViewQueries.java` (research.md R2) and `listByAuthor` in `BE/tweets/application/TweetQueryService.java`
+- [X] T020 [US3] `GET /users/{username}/tweets` in `BE/tweets/api/TweetController.java`
 
 **Checkpoint**: every story green.
 

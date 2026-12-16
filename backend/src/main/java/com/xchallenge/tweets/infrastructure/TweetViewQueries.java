@@ -1,11 +1,14 @@
 package com.xchallenge.tweets.infrastructure;
 
+import com.xchallenge.shared.pagination.Cursor;
 import com.xchallenge.tweets.application.TweetView;
 import com.xchallenge.users.application.UserAccount;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -41,6 +44,25 @@ public class TweetViewQueries {
                 .param("id", id)
                 .query(TweetViewQueries::toView)
                 .optional();
+    }
+
+    /**
+     * Up to {@code rows} tweets of {@code author}, newest first, that come after {@code after}; from the newest one
+     * without it (constitution VI, research R2).
+     */
+    public List<TweetView> findByAuthor(UUID author, Optional<Cursor> after, int rows, Optional<UUID> viewer) {
+        String keyset = after.isPresent() ? "and (t.created_at, t.id) < (:createdAt, :id)\n" : "";
+        JdbcClient.StatementSpec query = jdbc.sql(SELECT_VISIBLE + "and t.author_id = :author\n" + keyset
+                        + "order by t.created_at desc, t.id desc limit :rows")
+                .param("viewer", viewer.orElse(null), Types.OTHER)
+                .param("author", author)
+                .param("rows", rows);
+        if (after.isPresent()) {
+            Cursor cursor = after.get();
+            query = query.param("createdAt", cursor.createdAt().atOffset(ZoneOffset.UTC))
+                    .param("id", cursor.id());
+        }
+        return query.query(TweetViewQueries::toView).list();
     }
 
     private static TweetView toView(ResultSet row, int rowNumber) throws SQLException {
