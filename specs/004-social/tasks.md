@@ -18,7 +18,7 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`; `BT/…` is `back
 
 ## Phase 1: Setup — contract first
 
-- [ ] T001 Declare `'400'` on `getFollowers`, `getFollowing`, `like` and `unlike` in `contracts/openapi.yaml` per contracts/openapi-changes.md (D2); own `feat(api)` commit
+- [X] T001 Declare `'400'` on `getFollowers`, `getFollowing`, `like` and `unlike` in `contracts/openapi.yaml` per contracts/openapi-changes.md (D2); own `feat(api)` commit
 
 ## Phase 2: Foundational
 
