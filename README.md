@@ -9,7 +9,7 @@ Red social tipo Twitter para el challenge *AI Verified* de The Flock: registro y
 |---|---|
 | API completa: auth, perfil, búsqueda, tweets, follow, likes y timeline | Terminada |
 | Frontend: registro, login, logout, sesión, rutas protegidas y layout responsive | Terminado |
-| Frontend: pantallas Inicio, Buscar y Perfil | En desarrollo (lanes 008 y 009) |
+| Frontend: pantallas Inicio, Buscar y Perfil | Terminadas |
 | Seed con datos de demo | Terminado |
 
 ## Runbook
@@ -169,14 +169,14 @@ El detalle está en `docs/rfc.md`, en el `decisions.md` de cada carpeta de `spec
 
 ### Pendientes
 
-- **Pantallas Inicio, Buscar y Perfil:** en desarrollo. Hasta que se integren, la app muestra un texto provisorio en esas
-  rutas; la API que necesitan ya funciona y se puede probar desde Swagger UI.
 - **Registro con un carácter nulo en el nombre:** responde 500 en vez de 400. El formulario no lo genera en un uso normal.
 - **Registro con un nombre de muchos emojis:** 50 emojis dan 400, aunque el contrato los permite, porque `@Size` cuenta
   cada uno como 2. Los dos errores están en `RegisterRequest`; la solución ya existe en `UpdateProfileRequest`.
-- **E2E del flujo de auth completo:** hoy los E2E cubren la redirección a login sin sesión, que la sesión sobreviva a una
-  recarga y el layout. Falta uno que recorra registro, login, ruta protegida y logout con los formularios; esos pasos
-  están probados con Vitest y MSW.
+- **E2E del flujo de auth completo y de las pantallas:** hoy los E2E cubren la redirección a login sin sesión, que la sesión sobreviva a una
+  recarga y el layout. Falta uno que recorra registro, login, ruta protegida y logout con los formularios, y otro de
+  tweets, follow y búsqueda. Todo eso está probado con Vitest y MSW.
+- **Un request por fila en las listas de usuarios:** la API no dice en las listas si ya seguís a cada uno, así que con
+  sesión abierta cada fila pide ese perfil (hasta 20 por página). Se resuelve sumando `followedByMe` al contrato.
 - **Safari:** los E2E corren en WebKit, el motor de Safari. Falta la prueba a mano en Safari.
 
 ### Riesgos aceptados para el MVP
