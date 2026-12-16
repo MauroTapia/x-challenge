@@ -26,7 +26,8 @@ services:
       DB_USER: ${POSTGRES_USER:-xchallenge}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-xchallenge}
       JWT_SECRET: ${JWT_SECRET:-change-me-change-me-change-me-change-me-change-me}
-      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Local stack on plain HTTP: Safari drops Secure cookies there. In production, over HTTPS, set it to true.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
     ports:
       - "8080:8080"

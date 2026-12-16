@@ -95,6 +95,12 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
 - **(ingeniero)** Configurable porque Safari puede no aceptar `Secure` en `http://localhost`. El ingeniero lo
   prueba en Safari antes de cerrarlo.
 - **Descartada:** `Secure` siempre sin flag (podría romper Safari en local).
+- **Corrección (ingeniero, 2026-12-16):** el problema se confirmó con WebKit, el motor de Safari: en
+  `http://localhost` descarta la cookie `Secure` y la sesión se pierde en cada recarga. `.env.example` y
+  `docker-compose.yml` pasan a `COOKIE_SECURE=false`, porque el stack local es HTTP; `application.yml` mantiene
+  `true` por defecto y en producción, con HTTPS, va `true`. Playwright suma un proyecto `webkit` y
+  `e2e/session.spec.ts` (registro, recarga, la sesión sigue): con `COOKIE_SECURE=true` falla solo en `webkit`.
+  Falta la prueba en Safari real, que hace el ingeniero.
 
 ### Q11 — Rate limiting y bloqueo por intentos
 - **Decisión:** fuera del MVP; documentado como riesgo conocido en el RFC y el README.

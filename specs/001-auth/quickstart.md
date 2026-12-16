@@ -6,12 +6,12 @@ data: [data-model.md](./data-model.md).
 ## Prerequisites
 
 ```bash
-cp .env.example .env            # dev secret is long enough; COOKIE_SECURE=true by default
+cp .env.example .env            # dev secret is long enough; COOKIE_SECURE=false for local HTTP
 docker compose up -d --build    # db + backend + frontend
 ```
 
-For Safari on `http://localhost`, or access by LAN IP over plain HTTP: set `COOKIE_SECURE=false` in `.env` and
-restart the backend (Q10, Q15).
+The local stack is plain HTTP, so `.env.example` sets `COOKIE_SECURE=false`: Safari drops `Secure` cookies there
+(Q10, corrected). To see that failure, set it to `true` and restart the backend.
 
 ## Automated checks (Definition of Done)
 

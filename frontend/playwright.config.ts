@@ -17,6 +17,8 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Safari's engine: it treats the refresh cookie on http://localhost differently from Chromium (001-auth, Q10)
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: process.env.BASE_URL
     ? undefined
