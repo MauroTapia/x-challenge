@@ -10,7 +10,7 @@
 (perfil público con followersCount, followingCount, tweetsCount y followedByMe) y GET /users?q= (búsqueda por nombre o
 username, paginada por cursor), según contracts/openapi.yaml. Sin frontend."
 
-Decisions taken while specifying are in [decisions.md](./decisions.md) (D1–D12).
+Decisions taken while specifying are in [decisions.md](./decisions.md) (D1–D13).
 
 ## User Scenarios & Testing *(mandatory)*
 

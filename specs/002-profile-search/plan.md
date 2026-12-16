@@ -57,7 +57,7 @@ Four operations of the `users` module, already in the contract: `GET /users/me`,
 ```text
 specs/002-profile-search/
 ├── spec.md  plan.md  research.md  data-model.md  quickstart.md  tasks.md
-├── decisions.md          # D1–D12
+├── decisions.md          # D1–D13
 ├── review-notes.md       # what the engineer reviews line by line
 ├── contracts/http-api.md
 └── checklists/requirements.md

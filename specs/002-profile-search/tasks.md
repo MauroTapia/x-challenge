@@ -90,10 +90,10 @@ No setup: module, contract, security and dependencies exist.
 
 ## Phase 6: Polish
 
-- [ ] T014 Check the query plans on a table with many rows: profile and search use the indexes; note the result in `specs/002-profile-search/research.md`
-- [ ] T015 Run `specs/002-profile-search/quickstart.md` against the running application
-- [ ] T016 [P] Entry in `AI_WORKFLOW.md`
-- [ ] T017 `./mvnw verify` green; complete `specs/002-profile-search/review-notes.md`; push the branch, no merge
+- [X] T014 Check the query plans on a table with many rows: profile and search use the indexes; note the result in `specs/002-profile-search/research.md`
+- [X] T015 Run `specs/002-profile-search/quickstart.md` against the running application
+- [X] T016 [P] Entry in `AI_WORKFLOW.md`
+- [X] T017 `./mvnw verify` green; complete `specs/002-profile-search/review-notes.md`; push the branch, no merge
 
 ---
 

@@ -38,3 +38,16 @@
 - **Decision**: `CursorCodec` rejects dates outside years 0001–9999 with its usual 400. A well-formed cursor with an
   absurd date is otherwise sent to PostgreSQL, which cannot store it: a 500. Shared file, own commit; it serves every
   list.
+
+## Query plans (T014)
+
+PostgreSQL 16 with 100 000 users, 200 000 follows and 200 000 tweets, `EXPLAIN ANALYZE`:
+
+| Query | Plan | Time |
+|---|---|---|
+| Profile | index on every table: `users_username_lower_uk`, `follows_followee_idx`, `follows_pkey`, `tweets_author_created_idx` | 0.4 ms |
+| Search, selective text (`abcde`) | both trigram indexes, then a sort | 6 ms |
+| Search, 2 letters, page 2 (`ab`) | `users_created_idx`, stops at 21 rows | 0.2 ms |
+| Search, 2 letters, no match (`zz`) | whole table: no index can answer it | 53 ms |
+
+The last one is the worst case and grows with the table; it is far below the 1 second of SC-004 at the MVP scale.
