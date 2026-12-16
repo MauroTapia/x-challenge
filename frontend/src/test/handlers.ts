@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { UserProfile } from '../api/types'
+import type { TweetPage, UserProfile } from '../api/types'
 
 export const API = 'http://localhost/api/v1'
 
@@ -19,6 +19,8 @@ export const aUser = (overrides: Partial<UserProfile> = {}): UserProfile => ({
 
 export const handlers = [
   http.get(`${API}/users/me`, () => HttpResponse.json(aUser())),
+  // Nobody has written anything unless a test says so: see handlers/tweets.ts.
+  http.get(`${API}/timeline`, () => HttpResponse.json<TweetPage>({ items: [], nextCursor: null })),
   // No session unless a test signs in: the start-up refresh of AuthProvider ends anonymous.
   http.post(`${API}/auth/refresh`, () =>
     HttpResponse.json(

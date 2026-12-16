@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { formatApiError } from '../api/formatApiError'
 import type { TweetFeed } from '../api/tweets'
 import { TweetCard } from './TweetCard'
@@ -7,7 +7,7 @@ interface Props {
   /** `useTimeline()` or `useUserTweets(username)`. */
   feed: TweetFeed
   /** When there are no tweets at all. */
-  emptyMessage: string
+  emptyMessage: ReactNode
 }
 
 const button =
