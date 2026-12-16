@@ -26,3 +26,24 @@ Autorización y migraciones escritas por el agente con permiso del ingeniero (20
   - no hace falta ser el autor, ni hay regla contra el like propio (D5);
   - los dos argumentos de `insertIfAbsent` son `UUID`: verificar que estén en el orden (usuario, tweet).
 - **Tests:** `LikeIT` (401, 404, likes ajenos intactos) y `LikeControllerTest`.
+
+### A3 — Listas públicas
+- **Archivos:** `BE/social/api/FollowController.java` (`followers`, `following`) y las cuatro consultas de
+  `BE/social/infrastructure/FollowRepository.java`.
+- **Qué mirar:** son públicas por el contrato, así que importa qué exponen: el `SELECT` trae solo id, username y
+  display_name, nunca el email. Cada consulta filtra por el lado correcto: seguidores por `followee_id`, seguidos por
+  `follower_id`.
+- **Tests:** `FollowListIT`.
+
+## Migraciones
+
+### M1 — `backend/src/main/resources/db/migration/V2026_12_16_0845__follows_keyset_indexes.sql`
+- **Qué hace:** crea un índice por lista con el orden exacto del cursor y borra `follows_followee_idx`, que el primero
+  reemplaza. No toca columnas, claves ni restricciones (D7).
+- **Qué mirar:**
+  - que nadie dependa del índice borrado: el nuevo empieza con las mismas dos columnas, así que sirve para lo mismo
+    (por ejemplo, contar seguidores en 002);
+  - el orden de merge: si otra lane mergea antes una migración con versión posterior a `2026_12_16_0845`, Flyway
+    rechaza esta en las bases que ya la aplicaron. Una base nueva no tiene problema. Antes del merge, renombrarla si
+    hace falta.
+- **Tests:** `FollowSchemaIT`.
