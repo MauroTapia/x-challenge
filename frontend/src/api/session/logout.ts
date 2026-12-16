@@ -1,30 +1,40 @@
-import { api } from '../client'
+import type { Client } from 'openapi-fetch'
 import { ApiError } from '../errors'
-import { tokenStore } from '../tokenStore'
-import { broadcastLogout } from './broadcast'
-import { withAuthLock } from './withAuthLock'
+import { retryDelay, shouldRetry } from '../retry'
+import type { paths } from '../schema'
 
-type ApiClient = typeof api
+/** Resolves after `ms`, or rejects with the signal's reason if it aborts first. */
+export type Wait = (ms: number, signal: AbortSignal) => Promise<void>
+
+export const wait: Wait = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    const giveUp = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', giveUp)
+      resolve()
+    }, ms)
+    if (signal.aborted) giveUp()
+    else signal.addEventListener('abort', giveUp, { once: true })
+  })
 
 /**
- * Signs out this device (Q2, Q18, Q23). Runs inside the auth lock so it never crosses a refresh in flight, then
- * tells the other tabs. The local session ends even if the server call fails; the error is rethrown so the
- * screen can say the server may still hold the session (the refresh cookie could sign the user back in on
- * reload).
+ * Closes on the server the session of this browser's cookie. It is idempotent, so a transient failure is retried, at
+ * most twice (007, Q16; XIII.1 to XIII.3). Call it holding the auth lock, retries included: a retry that came after
+ * someone else signed in would close their session, because the cookie would be theirs.
  */
-export async function logout(client: ApiClient = api): Promise<void> {
-  try {
-    await withAuthLock(async () => {
-      try {
-        const { error, response } = await client.POST('/auth/logout')
-        if (!response.ok) {
-          throw new ApiError(response.status, error)
-        }
-      } finally {
-        tokenStore.set(null)
-      }
-    })
-  } finally {
-    broadcastLogout()
+export async function closeSessionOnServer(client: Client<paths>, signal: AbortSignal, pause: Wait): Promise<void> {
+  for (let failures = 0; ; failures++) {
+    try {
+      // keepalive: the user is already signed out on screen, and may reload or close the tab before this is done.
+      const { error, response } = await client.POST('/auth/logout', { signal, keepalive: true })
+      if (!response.ok) throw new ApiError(response.status, error)
+      return
+    } catch (error) {
+      if (!shouldRetry(failures, error)) throw error
+      await pause(retryDelay(failures), signal)
+    }
   }
 }

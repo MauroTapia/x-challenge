@@ -199,3 +199,36 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   no puede guardar, y un cursor fabricado terminaba en 500 en vez de 400. Cada agente lo corrigió en `shared` en un
   commit propio. Al integrar quedó la versión de 003 (1970–9999), con el test de bordes de 005. Para la próxima: un
   arreglo en `shared` se mergea primero a `main` y las demás lanes rebasean.
+
+### 2026-12-16 — 007-frontend-shell: tests de una carrera que no probaban nada (T005)
+- **Qué pasó**: login y registro tienen que esperar el lock de sesión, porque el 401 tardío de un refresh borra la
+  cookie recién creada (Q4). La IA escribió los tests de esa carrera primero y los vio en rojo, pero el rojo era
+  `login is not a function`: fallaban porque el método no existía, no porque hubiera una carrera. Con la
+  implementación pasaron a verde.
+- **Cómo se detectó**: con un mutante que saca el login del lock. Los dos tests de la carrera **siguieron en verde**;
+  solo falló el del tope de 8 s, por otro motivo. El test soltaba el 401 retenido apenas arrancaba el login, así que
+  el 401 llegaba primero con lock o sin él.
+- **Arreglo**: antes de soltar el 401, el test espera dos viajes completos de otros requests, sin sleeps. Un login que
+  no respeta el lock tiene tiempo de terminar antes, y entonces el 401 le borra la cookie. Con el mismo mutante ahora
+  fallan los dos.
+- **Lección**: "lo vi en rojo" no alcanza si el rojo es porque falta el código. En concurrencia, el test vale cuando
+  falla al quitar la protección, no cuando falla al no existir la función.
+
+### 2026-12-16 — 007-frontend-shell: implementación (`/speckit-implement`)
+- **Delegado**: T001 a T035 y T037 de `specs/007-frontend-shell/tasks.md`, test primero. T036 (Safari) es del ingeniero.
+- **Cómo se revisó**: hasta T008 el agente frenó en cada 🔍. Desde T009 el ingeniero le pidió seguir sin frenar y anotar
+  cada decisión en `specs/007-frontend-shell/review-notes.md`, para revisar todo junto al final.
+- **Lo que cambió el ingeniero**: `expired` solo si había un usuario, la detección de errores de red en un solo lugar, el
+  E2E a 320 px en Chromium y WebKit, y dejar anotado el riesgo aceptado de "Reintentar".
+- **Lo que encontraron los navegadores y no los tests de jsdom**:
+  - un nombre largo estiraba el menú a 530 px en una pantalla de 320, y los links de visitantes llegaban a 363 px;
+  - si la pestaña se cierra apenas se hace clic en "Cerrar sesión", en Chromium el logout no llega al servidor. Queda
+    abierto, con opciones en `review-notes.md`.
+- **Errores del agente**:
+  - la primera versión del E2E de 320 px comparaba contra `window.innerWidth`, que un teléfono agranda cuando el contenido
+    no entra: en el proyecto mobile pasaba con el bug presente. Ahora compara también contra 320;
+  - agregó `keepalive` para el logout perdido antes de medir, y no lo resolvía. Se midió con y sin la opción y quedó
+    anotado qué prueba y qué no;
+  - supuso un bug de autocompletado que no existía; el test lo mostró.
+- **Lección**: jsdom no calcula layout ni cierra pestañas. Para esas dos cosas hace falta un navegador, y un E2E también
+  hay que verlo en rojo en cada proyecto.

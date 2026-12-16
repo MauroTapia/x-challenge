@@ -11,6 +11,7 @@ import { renderWithProviders } from '../test/render'
 import { server } from '../test/server'
 import { AuthProvider } from './AuthProvider'
 import { ProtectedRoute } from './ProtectedRoute'
+import { SessionGate } from './SessionGate'
 import { useAuth } from './useAuth'
 
 function LoginProbe() {
@@ -46,17 +47,19 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
   function renderAt(route: string) {
     return renderWithProviders(
       <AuthProvider api={api}>
-        <Routes>
-          <Route path="/login" element={<LoginProbe />} />
-          <Route
-            path="/u/:username"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
+        <SessionGate>
+          <Routes>
+            <Route path="/login" element={<LoginProbe />} />
+            <Route
+              path="/u/:username"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </SessionGate>
       </AuthProvider>,
       { route },
     )
@@ -207,5 +210,15 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
     renderAt('/u/ada')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal')
+  })
+
+  it('offers to retry when the server accepts the start-up refresh and never answers (007, Q23)', async () => {
+    server.use(http.post(`${API}/auth/refresh`, () => new Promise<never>(() => {})))
+    api = createApi(API, { timeoutMs: 20 })
+
+    renderAt('/u/ada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor')
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
   })
 })

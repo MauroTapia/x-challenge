@@ -48,10 +48,16 @@ Archivos compartidos y cómo se cambian:
   `feat(api): …`, se mergea primero a `main` y las demás lanes rebasean.
 - **Migraciones**: el esquema inicial ya está. Una migración nueva lleva versión con timestamp
   (`V2026_12_15_1030__…`) para que dos worktrees nunca choquen.
-- **Login y registro en `frontend-shell`**: el `next` de `/login?next=…` se valida siempre con `safeNext`
-  (`frontend/src/api/session/safeNext.ts`, de la lane 001-auth) antes de navegar; nunca se navega a un `next`
-  crudo (open redirect, decisión Q17 de 001-auth). La sesión se inicia con `session.accept(response)` y se lee con
-  `useAuth()` de `src/auth`.
+- **Pantallas del front sobre `frontend-shell`** (interfaces en
+  `specs/007-frontend-shell/contracts/ui-session.md`):
+  - la sesión se lee y se cambia solo con `useAuth()` (`user`, `login`, `register`, `logout`). Nadie abre una sesión
+    por su cuenta: login y registro corren dentro del lock de sesión;
+  - cada lane reemplaza su `Placeholder` en `App.tsx` y llama a `useDocumentTitle`. Las rutas son públicas salvo que
+    estén dentro de `ProtectedRoute`;
+  - las query keys no llevan el id del usuario: al cambiar de usuario se vacía el caché y las páginas se montan de nuevo,
+    así que su estado local se pierde;
+  - para volver a una página después de entrar se usa `loginPath(location)`. Nunca se navega a un `next` crudo:
+    `GuestOnlyRoute` ya lo valida con `afterSignIn` (open redirect, Q17 de 001-auth).
 - **Contador de 280 en las pantallas** (`frontend-*`): el backend cuenta puntos de código Unicode, no unidades UTF-16, y
   recorta los espacios de las puntas antes de contar (003-tweets, D4 y D5). En el front se cuenta con
   `[...texto.trim()].length`, nunca con `texto.length`, que cuenta un emoji simple como 2. Tampoco sirve `maxLength` en

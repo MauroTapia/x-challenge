@@ -1,4 +1,4 @@
-import { ApiError } from './errors'
+import { ApiError, isNetworkError } from './errors'
 
 export const GENERIC_ERROR = 'Algo salió mal. Probá de nuevo en un momento.'
 export const NETWORK_ERROR = 'No pudimos conectar con el servidor. Revisá tu conexión y probá de nuevo.'
@@ -16,8 +16,7 @@ export function formatApiError(error: unknown): string {
     const message = problem.detail || problem.title || GENERIC_ERROR
     return problem.requestId ? `${message} (id: ${problem.requestId})` : message
   }
-  if (error instanceof TypeError) {
-    // fetch rejects with a TypeError when the network or CORS fails
+  if (isNetworkError(error)) {
     return NETWORK_ERROR
   }
   return GENERIC_ERROR
