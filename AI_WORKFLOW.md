@@ -129,3 +129,23 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   `shared/error` (`ConflictException` con `errors[]`, el fix del 500), `shared/web/Viewer`, `ContractValidator`,
   `SecurityConfig`, `@ConfigurationPropertiesScan` en `XChallengeApplication`, `docker-compose.yml`
   (`COOKIE_SECURE`) y `docs/orca-lanes.md` (frontend-shell valida `next` con `safeNext`).
+
+### 2026-12-16 — 003-tweets: spec, plan e implementación de punta a punta
+- **Delegado**: toda la feature de backend (`/speckit-specify` → `plan` → `tasks` → `analyze` → `implement`) sin frenar
+  entre tareas, por pedido del ingeniero. También la autorización por recurso, que esta vez se escribió sin revisión previa:
+  cada punto quedó en `specs/003-tweets/review-notes.md` para revisarlo línea por línea antes del merge.
+- **Decisiones que tomó el agente** (D1–D15 en `specs/003-tweets/decisions.md`, pendientes de revisión). Las de más peso:
+  repetir el borrado propio da 204 y no 404 (XII.5); un tweet ajeno ya borrado da 404 y no 403, para no revelar que
+  existió; los 280 se cuentan en caracteres Unicode y no con `@Size`, que cuenta cada emoji como dos.
+- **Lo que encontró el agente**:
+  - el contrato no declaraba el 400 que el servidor ya devolvía por cursor, `limit` o id inválidos (XII.8);
+  - un cursor fabricado con una fecha imposible pasaba `CursorCodec` y habría terminado en 500 en PostgreSQL; visto en rojo
+    en el codec y arreglado en `shared` para todas las lanes;
+  - `SpringMvcErrorsIT` usaba `GET /tweets/{id}` como ruta inexistente: con el endpoint nuevo habría seguido verde sin
+    probar nada.
+- **Errores del agente que atraparon los tests**: los tests de log buscaban el texto del tweet en toda la salida y pasaban
+  aislados, pero fallaban en la suite completa, porque `AuthLoggingIT` deja Spring Web en DEBUG para el resto de la JVM y
+  ahí Spring imprime los bodies. Ahora miran solo la línea de nuestro servicio.
+- **Cómo se verificó**: tests en rojo antes de implementar, 11 mutantes a mano (todos detectados) y el `EXPLAIN` de la lista
+  sobre 100.000 tweets.
+- **La IA propuso X, lo cambié por Y**: _completar al revisar._

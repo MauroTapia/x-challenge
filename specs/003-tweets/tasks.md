@@ -86,9 +86,9 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 
 ## Phase 6: Polish
 
-- [ ] T021 Check the author check, the `deleted_at` filter and the keyset by mutation (remove each, see a test fail) and that the list uses `tweets_author_created_idx`; note it in `specs/003-tweets/review-notes.md`
-- [ ] T022 Complete `specs/003-tweets/review-notes.md` (authorization points, "no migrations") and add the entry to `AI_WORKFLOW.md`
-- [ ] T023 `./mvnw verify` green from clean in `backend/`; push the branch; stop for review, no merge
+- [X] T021 Check the author check, the `deleted_at` filter and the keyset by mutation (remove each, see a test fail) and that the list uses `tweets_author_created_idx`; note it in `specs/003-tweets/review-notes.md`
+- [X] T022 Complete `specs/003-tweets/review-notes.md` (authorization points, "no migrations") and add the entry to `AI_WORKFLOW.md`
+- [X] T023 `./mvnw verify` green from clean in `backend/`; push the branch; stop for review, no merge
 
 ## Dependencies & Execution Order
 
