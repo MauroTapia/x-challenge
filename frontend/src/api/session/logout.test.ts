@@ -125,6 +125,16 @@ describe('logout in this tab (007, Q8)', () => {
 })
 
 describe('logout on the server (007, Q16)', () => {
+  it('asks the browser to finish the request even if the page goes away', async () => {
+    const tab = await signedInTab()
+    const fetched = vi.spyOn(globalThis, 'fetch') // MSW does not pass this on to its handlers
+
+    await tab.session.logout()
+
+    expect((fetched.mock.lastCall?.[0] as Request).keepalive).toBe(true)
+    fetched.mockRestore()
+  })
+
   it('retries twice what may be transient, with growing waits', async () => {
     const tab = await signedInTab()
     auth.failNext('logout', 503, 'network')
