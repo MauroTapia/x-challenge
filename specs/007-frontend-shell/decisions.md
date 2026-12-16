@@ -148,8 +148,10 @@ Alcance pedido: pantallas de login y registro, layout con navegación y logout, 
   servidor que acepta la conexión y no contesta dejaba el formulario en "Enviando…" sin límite. Si el registro vence,
   se muestra "No sabemos si se creó tu cuenta. Probá iniciar sesión.", con test.
 - **Precisión:** ese mensaje vale si el pedido llegó a salir. Si vence esperando el lock, es un error de red común.
-- **Riesgo aceptado:** si el servidor rota el token pero la respuesta llega después de los 8 s, el reintento
-  presenta el token viejo, cuenta como reuso y hay que volver a entrar. Es el mismo caso de Q14 de 001.
+- **Riesgo aceptado (ingeniero), extensión de Q14 de 001:** un refresh cortado por el tope, en el arranque o durante el
+  uso, puede haber sido procesado. Si el servidor rotó el token y la respuesta no llegó, el refresh siguiente presenta
+  el token viejo: cuenta como reuso, se revoca esa sesión, queda el WARN en el log y hay que volver a entrar. Q14 lo
+  aceptaba para una respuesta perdida en la red; con el tope también pasa si el servidor tarda más de 8 s.
 
 ## Hallazgos
 

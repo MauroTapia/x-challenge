@@ -208,4 +208,14 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Algo salió mal')
   })
+
+  it('offers to retry when the server accepts the start-up refresh and never answers (007, Q23)', async () => {
+    server.use(http.post(`${API}/auth/refresh`, () => new Promise<never>(() => {})))
+    api = createApi(API, { timeoutMs: 20 })
+
+    renderAt('/u/ada')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos conectar con el servidor')
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
 })

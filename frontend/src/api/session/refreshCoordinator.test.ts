@@ -1,10 +1,11 @@
-import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { delay, http, HttpResponse } from 'msw'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAuthServer, problem, type AuthServer } from '../../test/authServer'
 import { API } from '../../test/handlers'
 import { server } from '../../test/server'
 import { createApi } from '../client'
 import { tokenStore } from '../tokenStore'
+import { AuthTimeoutError } from './authTimeout'
 import { SessionExpiredError } from './refreshCoordinator'
 import type { AuthLock } from './withAuthLock'
 
@@ -160,5 +161,125 @@ describe('refresh coordinator and 401 interceptor (XIII.4, Q16, Q17)', () => {
     await locked.session.refreshOnce()
 
     expect(acquired).toBe(1)
+  })
+})
+
+describe('time limit of a renewal (007, Q23)', () => {
+  let auth: AuthServer
+  let changes: (string | null)[]
+
+  beforeEach(() => {
+    auth = createAuthServer()
+    server.use(...auth.handlers)
+    changes = []
+  })
+
+  afterEach(() => {
+    tokenStore.set(null)
+    vi.restoreAllMocks()
+  })
+
+  function apiWithLimit(timeoutMs: number, lock?: AuthLock) {
+    const api = createApi(API, { timeoutMs, lock })
+    api.session.onChange((user) => changes.push(user?.username ?? null))
+    return api
+  }
+
+  /** The server accepts the next renewal and never answers it. */
+  function nextRenewalHangs() {
+    server.use(
+      http.post(
+        `${API}/auth/refresh`,
+        async () => {
+          await delay('infinite')
+          return HttpResponse.json({})
+        },
+        { once: true },
+      ),
+    )
+  }
+
+  it('gives up on a server that never answers, as a network error, and a retry asks again', async () => {
+    auth.signIn()
+    nextRenewalHangs()
+    const api = apiWithLimit(20)
+
+    const error = await api.session.refreshOnce().catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(AuthTimeoutError)
+    expect(error).toBeInstanceOf(TypeError) // the shape formatApiError and shouldRetry know as a network error
+    expect(error).toHaveProperty('sent', true)
+    expect(changes).toEqual([])
+    await expect(apiWithLimit(1000).session.refreshOnce()).resolves.toMatchObject({ user: { username: 'ada' } })
+  })
+
+  it('the same coordinator can ask again after giving up', async () => {
+    auth.signIn()
+    nextRenewalHangs()
+    const api = apiWithLimit(50)
+    await expect(api.session.refreshOnce()).rejects.toBeInstanceOf(AuthTimeoutError)
+
+    await expect(api.session.refreshOnce()).resolves.toMatchObject({ user: { username: 'ada' } })
+  })
+
+  it('counts the wait for the lock, and says the request was never sent', async () => {
+    auth.signIn()
+    const neverReleased: AuthLock = (_fn, signal) =>
+      new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
+
+    const error = await apiWithLimit(20, neverReleased)
+      .session.refreshOnce()
+      .catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(AuthTimeoutError)
+    expect(error).toHaveProperty('sent', false)
+    expect(auth.state.calls.refresh).toBe(0)
+  })
+
+  it('recognises the AbortError that WebKit rejects with, instead of TimeoutError', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      (request) =>
+        new Promise((_resolve, reject) =>
+          (request as Request).signal.addEventListener('abort', () =>
+            reject(new DOMException('Fetch is aborted', 'AbortError')),
+          ),
+        ),
+    )
+
+    await expect(apiWithLimit(20).session.refreshOnce()).rejects.toBeInstanceOf(AuthTimeoutError)
+  })
+
+  it('leaves an answer alone even if the limit passes while it is handled', async () => {
+    const answeredLate: AuthLock = async (fn, signal) => {
+      const result = await fn().catch((e: unknown) => e)
+      await new Promise((resolve) => signal?.addEventListener('abort', resolve))
+      throw result
+    }
+
+    // no cookie: a 401
+    await expect(apiWithLimit(100, answeredLate).session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+  })
+
+  it('during use, keeps the session and returns the original 401', async () => {
+    tokenStore.set(auth.signIn())
+    auth.expireAccessTokens()
+    const tokenBefore = tokenStore.get()
+    nextRenewalHangs()
+
+    const { response, error } = await apiWithLimit(20).client.GET('/users/me')
+
+    expect(response.status).toBe(401)
+    expect(error?.requestId).toBe('req-401-me')
+    expect(tokenStore.get()).toBe(tokenBefore)
+    expect(changes).toEqual([])
+  })
+
+  it('is 8 seconds unless told otherwise', async () => {
+    auth.signIn()
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+
+    await createApi(API).session.refreshOnce()
+
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(8000)
   })
 })

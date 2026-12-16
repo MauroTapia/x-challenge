@@ -26,3 +26,11 @@ export class ApiError extends Error {
     this.problem = problem
   }
 }
+
+/**
+ * The request never got an answer: offline, DNS, connection reset, or a session call that gave up
+ * (`AuthTimeoutError`). `fetch` signals it with a `TypeError`; this is the only place that knows.
+ */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError
+}

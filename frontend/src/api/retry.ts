@@ -1,4 +1,4 @@
-import { ApiError } from './errors'
+import { ApiError, isNetworkError } from './errors'
 
 /** Constitution XIII.3: at most two automatic retries. */
 export const MAX_RETRIES = 2
@@ -8,11 +8,6 @@ const TRANSIENT_STATUSES = new Set([408, 502, 503, 504])
 
 const BASE_DELAY_MS = 300
 const MAX_DELAY_MS = 2_000
-
-/** fetch rejects with a TypeError when the request never got a response (offline, DNS, connection reset). */
-function isNetworkError(error: unknown): boolean {
-  return error instanceof TypeError
-}
 
 /** TanStack Query `retry` predicate. `failureCount` is 0 on the first failure. */
 export function shouldRetry(failureCount: number, error: unknown): boolean {

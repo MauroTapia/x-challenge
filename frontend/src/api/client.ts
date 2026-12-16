@@ -1,7 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
-import { createRefreshCoordinator, type RefreshCoordinator } from './session/refreshCoordinator'
-import type { AuthLock } from './session/withAuthLock'
+import { createRefreshCoordinator, type RefreshCoordinator, type SessionOptions } from './session/refreshCoordinator'
 import { tokenStore } from './tokenStore'
 
 export const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1`
@@ -63,14 +62,14 @@ export function createAuthMiddleware(session: RefreshCoordinator): Middleware {
 }
 
 /** Typed client generated from contracts/openapi.yaml, with its session. */
-export function createApi(baseUrl = API_BASE_URL, options: { lock?: AuthLock } = {}) {
+export function createApi(baseUrl = API_BASE_URL, options: SessionOptions = {}) {
   const client = createClient<paths>({
     baseUrl,
     credentials: 'include',
     // Resolve fetch at call time so test doubles (MSW) and polyfills installed later are honoured.
     fetch: (request) => globalThis.fetch(request),
   })
-  const session = createRefreshCoordinator(client, options.lock)
+  const session = createRefreshCoordinator(client, options)
   client.use(createAuthMiddleware(session))
   return { client, session }
 }

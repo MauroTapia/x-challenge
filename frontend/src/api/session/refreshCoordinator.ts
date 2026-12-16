@@ -3,6 +3,7 @@ import { ApiError } from '../errors'
 import type { paths } from '../schema'
 import { tokenStore } from '../tokenStore'
 import type { AuthResponse } from '../types'
+import { AUTH_TIMEOUT_MS, lockedWithin } from './authTimeout'
 import { withAuthLock, type AuthLock } from './withAuthLock'
 
 export type SessionUser = AuthResponse['user']
@@ -22,7 +23,8 @@ export class SessionExpiredError extends Error {
  */
 export interface RefreshCoordinator {
   /** 200: stores the new access token and announces the user. 401: clears the session and throws
-   * `SessionExpiredError`. Network error or 5xx: rethrown, session kept (Q17). */
+   * `SessionExpiredError`. Network error or 5xx: rethrown, session kept (Q17). So is an `AuthTimeoutError`, when there
+   * is no answer in time (007, Q23). */
   refreshOnce(): Promise<AuthResponse>
   /** Starts a session from a login or register response. */
   accept(response: AuthResponse): void
@@ -32,7 +34,16 @@ export interface RefreshCoordinator {
   onChange(listener: (user: SessionUser | null) => void): () => void
 }
 
-export function createRefreshCoordinator(client: Client<paths>, lock: AuthLock = withAuthLock): RefreshCoordinator {
+export interface SessionOptions {
+  lock?: AuthLock
+  /** Limit of each session call; tests use a short one. */
+  timeoutMs?: number
+}
+
+export function createRefreshCoordinator(
+  client: Client<paths>,
+  { lock = withAuthLock, timeoutMs = AUTH_TIMEOUT_MS }: SessionOptions = {},
+): RefreshCoordinator {
   let inFlight: Promise<AuthResponse> | null = null
   const listeners = new Set<(user: SessionUser | null) => void>()
   const emit = (user: SessionUser | null) => listeners.forEach((listener) => listener(user))
@@ -47,8 +58,8 @@ export function createRefreshCoordinator(client: Client<paths>, lock: AuthLock =
     emit(null)
   }
 
-  async function refresh(): Promise<AuthResponse> {
-    const { data, error, response } = await client.POST('/auth/refresh')
+  async function refresh(signal: AbortSignal): Promise<AuthResponse> {
+    const { data, error, response } = await client.POST('/auth/refresh', { signal })
     if (data) {
       accept(data)
       return data
@@ -62,7 +73,7 @@ export function createRefreshCoordinator(client: Client<paths>, lock: AuthLock =
 
   return {
     refreshOnce() {
-      inFlight ??= lock(refresh).finally(() => {
+      inFlight ??= lockedWithin(lock, timeoutMs, refresh).finally(() => {
         inFlight = null
       })
       return inFlight
