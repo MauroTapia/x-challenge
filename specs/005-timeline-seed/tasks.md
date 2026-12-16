@@ -71,9 +71,9 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`, `BT/…` is `back
 
 ## Phase 6: Polish
 
-- [ ] T013 [P] Write `specs/005-timeline-seed/review-notes.md`: authorization, migrations (none), files outside the lane, what to check
-- [ ] T014 [P] Add the feature entry to `AI_WORKFLOW.md`
-- [ ] T015 `cd backend && ./mvnw verify` green; check the query plan uses `tweets_author_created_idx` (R1) and note it in `specs/005-timeline-seed/research.md`
+- [X] T013 [P] Write `specs/005-timeline-seed/review-notes.md`: authorization, migrations (none), files outside the lane, what to check
+- [X] T014 [P] Add the feature entry to `AI_WORKFLOW.md`
+- [X] T015 `cd backend && ./mvnw verify` green; check the query plan uses `tweets_author_created_idx` (R1) and note it in `specs/005-timeline-seed/research.md`
 
 ---
 

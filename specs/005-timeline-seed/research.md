@@ -33,3 +33,8 @@
 ### R6 — Testing the seed
 - **Decision**: `SeedIT` runs the same `seed.sql` through JDBC against the migrated Testcontainers database, so the file
   has no `psql` meta-commands. The wrapper is checked by hand with the quickstart.
+
+### R7 — Query plan, checked
+With 2 000 users, 200 000 tweets and 300 000 likes, a reader who follows 60 people and a cursor in the middle:
+`tweets_author_created_idx` is used once per author with the keyset as index condition, followed by a top-N sort, and
+the like subqueries run only for the 21 rows of the page. Execution: 1.7 ms. No new index is needed.
