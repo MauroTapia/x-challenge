@@ -12,6 +12,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Absolute, as in src/test/handlers.ts: Node's fetch does not resolve a relative URL against the page.
+    env: { VITE_API_BASE_URL: 'http://localhost' },
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {

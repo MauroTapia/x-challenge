@@ -263,3 +263,13 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   con Playwright a 320 px en Chromium y WebKit: buscar, seguir, ver la lista, dejar de seguir y editar la bio.
 - **Errores del agente**: montó el test de Buscar sin `SessionGate`; la página se montaba dos veces y fallaron 4 tests. La
   app siempre la monta adentro.
+
+### 2026-12-16 — 008-screens-tweets: TweetCard, TweetList, Compose e Inicio
+- **Delegado**: las pantallas de tweets, sin spec-kit por decisión del ingeniero, con el alcance dado en el prompt.
+- **Decisiones del agente, a revisar**:
+  - al publicar, dar like o borrar se corrigen las listas ya cargadas en vez de volver a pedir todas las páginas. Antes se
+    cancelan los pedidos en vuelo: si no, la página que estaba cargando pisa el cambio y un tweet borrado reaparece;
+  - borrar pide confirmación en el lugar, y un 404 al borrar cuenta como borrado;
+  - el visitante ve los likes como un link a `/login`, que vuelve a la misma página.
+- **Cómo se verificó**: los tests de esa carrera se probaron con un mutante (sin la cancelación fallan los dos). Además,
+  crear, like, borrar y scroll contra el backend real con el seed, en Chromium a 320 y 1280 px.

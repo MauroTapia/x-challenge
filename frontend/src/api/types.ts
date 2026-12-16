@@ -5,6 +5,7 @@ type Schemas = components['schemas']
 
 export type Tweet = Schemas['Tweet']
 export type TweetPage = Schemas['TweetPage']
+export type CreateTweetRequest = Schemas['CreateTweetRequest']
 export type UserSummary = Schemas['UserSummary']
 export type UserProfile = Schemas['UserProfile']
 export type UserPage = Schemas['UserPage']

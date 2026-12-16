@@ -3,6 +3,7 @@ import { GuestOnlyRoute } from './auth/GuestOnlyRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionGate } from './auth/SessionGate'
 import { Layout } from './components/Layout'
+import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { Placeholder } from './pages/Placeholder'
@@ -45,7 +46,7 @@ export function App() {
             index
             element={
               <ProtectedRoute>
-                <Placeholder title="Inicio" />
+                <HomePage />
               </ProtectedRoute>
             }
           />
