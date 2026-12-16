@@ -14,7 +14,8 @@
 - **Alternatives**: two queries.
 
 ### R3 — Edit
-- **Decision**: JPQL `update User … set x = coalesce(:x, x) where id = :id`; 0 rows → the account is gone → 401 (D9).
+- **Decision**: JPQL `update User … set x = coalesce(:x, x) where id = :id`; when
+  the account is gone nothing is updated and the read that follows finds no profile → 401 (D9).
 - **Rationale**: atomic: two concurrent edits of different fields do not undo each other, as a full-row entity save
   would. No setters on `User`. The profile read afterwards in the same transaction sees the change.
 - **Alternatives**: entity method plus `@DynamicUpdate`.

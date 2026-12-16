@@ -12,3 +12,11 @@ Autorización y migraciones que escribió el agente con permiso previo del ingen
 ### `followedByMe` y lo que se expone en un perfil — `users/infrastructure/UserQueries.java`
 - **Qué mirar**: el sentido del `EXISTS` (`follower_id` = quien mira, `followee_id` = el perfil) y que el `SELECT` no
   trae `email` ni `password_hash`. `SecurityConfig` no cambió: ya dejaba pública `GET /users/**` y protegía `/users/me`.
+
+### De quién es el perfil que se lee y se edita — `users/api/UserController.java`, `users/application/UserProfileService.java`
+- **Qué mirar**: en `getMe` y `updateMe` el id sale solo de `viewer.userId()` (el token). Un `id`, `username` o `email` en
+  el body se ignora. Sin identidad, o con una cuenta borrada, es 401 (D9).
+
+### El UPDATE del perfil — `users/infrastructure/UserRepository.java`, `updateProfile`
+- **Qué mirar**: filtra por `id` y solo toca `display_name` y `bio`. Es la única escritura nueva sobre `users`.
+- `users/api/UpdateProfileRequest.java`: límites y recorte de espacios (D7, D8).

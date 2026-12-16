@@ -43,6 +43,14 @@ public class UserQueries {
                 .optional();
     }
 
+    /** The profile of this account as its own owner sees it. */
+    public Optional<UserProfile> findProfileById(UUID id) {
+        return jdbc.sql(SELECT_PROFILE + "where u.id = :viewerId")
+                .param("viewerId", id)
+                .query(UserQueries::toProfile)
+                .optional();
+    }
+
     private static UserProfile toProfile(ResultSet row, int rowNumber) throws SQLException {
         return new UserProfile(
                 row.getObject("id", UUID.class),

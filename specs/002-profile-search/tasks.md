@@ -57,14 +57,14 @@ No setup: module, contract, security and dependencies exist.
 
 ### Tests
 
-- [ ] T005 [P] [US2] `BT/users/api/UpdateProfileRequestTest.java` (failing): trimming; limits in code points with emoji, at the limit and one over; blank name; NUL (data-model.md `UpdateProfileRequest.displayName`, `UpdateProfileRequest.bio`)
-- [ ] T006 [P] [US2] `BT/users/application/UserProfileServiceTest.java` (failing): no field → 400 without writing; no viewer or missing account → 401
-- [ ] T007 [US2] `BT/users/OwnProfileIT.java` (failing): US2 scenarios 1–9, the account that no longer exists, and an `id`/`username` in the body that changes nobody else (D10); `GET` and `PATCH` twice give the same answer (XII.5)
+- [X] T005 [P] [US2] `BT/users/api/UpdateProfileRequestTest.java` (failing): trimming; limits in code points with emoji, at the limit and one over; blank name; NUL (data-model.md `UpdateProfileRequest.displayName`, `UpdateProfileRequest.bio`)
+- [X] T006 [P] [US2] `BT/users/application/UserProfileServiceTest.java` (failing): no field → 400 without writing; no viewer or missing account → 401
+- [X] T007 [US2] `BT/users/OwnProfileIT.java` (failing): US2 scenarios 1–9, the account that no longer exists, and an `id`/`username` in the body that changes nobody else (D10); `GET` and `PATCH` twice give the same answer (XII.5)
 
 ### Implementation
 
-- [ ] T008 [US2] 🔍 Own profile: query by id in `BE/users/infrastructure/UserQueries.java`, `ownProfile` in `BE/users/application/UserProfileService.java` and `GET /users/me` in `BE/users/api/UserController.java`; the id comes only from `Viewer`
-- [ ] T009 [US2] 🔍 Edit: `BE/users/api/UpdateProfileRequest.java` (data-model.md `UpdateProfileRequest.displayName`, `UpdateProfileRequest.bio`, `UpdateProfileRequest`), `updateProfile` in `BE/users/infrastructure/UserRepository.java` (research R3) and in `BE/users/application/UserProfileService.java`, `PATCH /users/me` in `BE/users/api/UserController.java`
+- [X] T008 [US2] 🔍 Own profile: query by id in `BE/users/infrastructure/UserQueries.java`, `ownProfile` in `BE/users/application/UserProfileService.java` and `GET /users/me` in `BE/users/api/UserController.java`; the id comes only from `Viewer`
+- [X] T009 [US2] 🔍 Edit: `BE/users/api/UpdateProfileRequest.java` (data-model.md `UpdateProfileRequest.displayName`, `UpdateProfileRequest.bio`, `UpdateProfileRequest`), `updateProfile` in `BE/users/infrastructure/UserRepository.java` (research R3) and in `BE/users/application/UserProfileService.java`, `PATCH /users/me` in `BE/users/api/UserController.java`
 
 **Checkpoint**: "me" can be read and edited.
 
