@@ -4,6 +4,8 @@ import type { paths } from '../schema'
 import { tokenStore } from '../tokenStore'
 import type { AuthResponse, LoginRequest, RegisterRequest } from '../types'
 import { AUTH_TIMEOUT_MS, lockedWithin } from './authTimeout'
+import { broadcastLogout } from './broadcast'
+import { closeSessionOnServer, wait, type Wait } from './logout'
 import { withAuthLock, type AuthLock } from './withAuthLock'
 
 export type SessionUser = AuthResponse['user']
@@ -46,6 +48,11 @@ export interface RefreshCoordinator {
    */
   login(credentials: LoginRequest): Promise<void>
   register(account: RegisterRequest): Promise<void>
+  /**
+   * Signs out (007, Q8, Q16). This tab and the others, at once; then the server, with retries. Rejects if the server could
+   * not be told: the cookie may still open the session on a reload. Can be called again, with no session open here.
+   */
+  logout(): Promise<void>
   /** Id of the user whose session is open on this tab; null if there is none. */
   userId(): string | null
   /** Ends the session open on this tab, if any: no token, user anonymous. Makes no network call. */
@@ -57,14 +64,19 @@ export interface SessionOptions {
   lock?: AuthLock
   /** Limit of each session call; tests use a short one. */
   timeoutMs?: number
+  /** How to wait between retries; tests skip it. */
+  wait?: Wait
 }
 
 export function createRefreshCoordinator(
   client: Client<paths>,
-  { lock = withAuthLock, timeoutMs = AUTH_TIMEOUT_MS }: SessionOptions = {},
+  { lock = withAuthLock, timeoutMs = AUTH_TIMEOUT_MS, wait: pause = wait }: SessionOptions = {},
 ): RefreshCoordinator {
   let inFlight: Promise<AuthResponse> | null = null
-  let current: SessionUser | null = null
+  /** Undefined until something says whether there is a session: a login, a renewal. */
+  let current: SessionUser | null | undefined
+  /** How many times this tab was told that its session ended, even while it did not know if it had one. */
+  let endings = 0
   const listeners = new Set<SessionListener>()
   const emit: SessionListener = (user, reason) => listeners.forEach((listener) => listener(user, reason))
 
@@ -76,6 +88,7 @@ export function createRefreshCoordinator(
 
   const end = (reason: SessionEnd) => {
     tokenStore.set(null)
+    endings += 1
     if (!current) return
     current = null
     emit(null, reason)
@@ -85,11 +98,24 @@ export function createRefreshCoordinator(
   const rejected = () => {
     if (current) return end('expired')
     tokenStore.set(null)
+    current = null
     emit(null, null)
   }
 
-  async function refresh(signal: AbortSignal): Promise<AuthResponse> {
+  /**
+   * `endingsBefore`: the endings there had been when the renewal was asked for. If there was another one since, the user
+   * signed out, here or in another tab, while this waited for the lock or for the answer. The renewal is about a session
+   * that is over, so it must neither open it again nor say why it ended.
+   */
+  async function refresh(signal: AbortSignal, endingsBefore: number): Promise<AuthResponse> {
+    const stopIfSignedOut = () => {
+      if (endings === endingsBefore) return
+      if (current === undefined) rejected() // the start-up: nobody has told the listeners anything yet
+      throw new SessionExpiredError()
+    }
+    stopIfSignedOut()
     const { data, error, response } = await client.POST('/auth/refresh', { signal })
+    stopIfSignedOut()
     if (data) {
       accept(data)
       return data
@@ -109,9 +135,12 @@ export function createRefreshCoordinator(
 
   return {
     refreshOnce() {
-      inFlight ??= lockedWithin(lock, timeoutMs, refresh).finally(() => {
-        inFlight = null
-      })
+      if (!inFlight) {
+        const endingsBefore = endings
+        inFlight = lockedWithin(lock, timeoutMs, (signal) => refresh(signal, endingsBefore)).finally(() => {
+          inFlight = null
+        })
+      }
       return inFlight
     },
     login: (credentials) =>
@@ -122,6 +151,19 @@ export function createRefreshCoordinator(
       lockedWithin(lock, timeoutMs, async (signal) =>
         open(await client.POST('/auth/register', { body: account, signal })),
       ),
+    async logout() {
+      end('logout')
+      broadcastLogout()
+      await lockedWithin(lock, timeoutMs, async (signal) => {
+        try {
+          await closeSessionOnServer(client, signal, pause)
+        } finally {
+          // Again, before anyone else gets the lock: a tab that started after the first one may have renewed the session
+          // before this call got its turn.
+          broadcastLogout()
+        }
+      })
+    },
     userId: () => current?.id ?? null,
     end,
     onChange(listener) {

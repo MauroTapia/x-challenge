@@ -101,6 +101,9 @@ Alcance pedido: pantallas de login y registro, layout con navegación y logout, 
 - **Decisión:** dos reintentos automáticos (XIII lo permite para logout) y, si sigue fallando, un aviso en `/login`
   con "Reintentar". La cookie sigue viva y una recarga volvería a entrar, lo que importa en una computadora
   compartida.
+- **Riesgo aceptado (ingeniero):** "Reintentar" cierra la sesión que tenga el navegador **en ese momento**. Si el primer
+  intento falló y después alguien entró en otra pestaña, cierra esa: la cookie es una sola y los login no se anuncian
+  entre pestañas (Q18 de 001). Se acepta porque falla del lado seguro: cierra de más, nunca deja una sesión abierta.
 - **Descartada:** ignorar el error.
 
 ### Q17 — Sesión vencida
@@ -164,3 +167,12 @@ Alcance pedido: pantallas de login y registro, layout con navegación y logout, 
   del caso A → B (T006).
 - Además, el 401 de un reenvío tardío cerraba la sesión vigente aunque fuera posterior: solo la cierra si el token en
   memoria sigue siendo el que usó ese reenvío.
+
+### H2 — Un refresh en vuelo reabría la sesión después del logout 🔍
+- **Hallazgo:** detectado al escribir los tests de T007. El logout borraba el token, pero la respuesta de un refresh ya
+  pedido traía uno nuevo y la persona quedaba adentro otra vez. Dos casos:
+  1. el refresh **ya había salido** y la respuesta llegaba después del logout;
+  2. el refresh **todavía esperaba el lock** y salía después del logout. El primer arreglo no lo cubría.
+- **Decisión:** la sesión cuenta sus cierres (acá o en otra pestaña). Cada refresh anota cuántos había cuando **se pidió**,
+  no cuando salió, y compara antes de enviar y al recibir. Si hubo otro cierre, no se envía o se descarta: no reabre la
+  sesión ni cambia el motivo del cierre. Un test por caso.

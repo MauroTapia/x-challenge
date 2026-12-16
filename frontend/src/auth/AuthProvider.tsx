@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultApi, type Api } from '../api/client'
 import { listenForLogout } from '../api/session/broadcast'
-import { logout as logoutRequest } from '../api/session/logout'
 import { SessionExpiredError, type SessionUser } from '../api/session/refreshCoordinator'
 import { AuthContext, type AuthStatus } from './authContext'
 
@@ -51,13 +50,7 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
     restore()
   }, [restore])
 
-  const logout = useCallback(async () => {
-    try {
-      await logoutRequest(api.client)
-    } finally {
-      api.session.end('logout')
-    }
-  }, [api])
+  const logout = useCallback(() => api.session.logout(), [api])
 
   const value = useMemo(() => ({ ...state, retry, logout }), [state, retry, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
