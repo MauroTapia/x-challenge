@@ -11,7 +11,7 @@ function fakeLockManager(): LockRequester & { held: number; maxHeld: number } {
   const manager = {
     held: 0,
     maxHeld: 0,
-    request<T>(_name: string, callback: () => Promise<T>): Promise<T> {
+    request<T>(_name: string, _options: object, callback: () => Promise<T>): Promise<T> {
       const run = tail.then(async () => {
         manager.held += 1
         manager.maxHeld = Math.max(manager.maxHeld, manager.held)
