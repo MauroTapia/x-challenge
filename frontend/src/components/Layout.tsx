@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
+import { Account } from './Account'
 import { Navigation } from './Navigation'
-import { UserMenu } from './UserMenu'
 
 const brand = <span className="shrink-0 px-3 font-bold text-sky-800">x-challenge</span>
 
@@ -19,13 +19,13 @@ export function Layout({ children }: { children: ReactNode }) {
       </a>
       <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white px-2 py-2 sm:hidden">
         {brand}
-        <UserMenu />
+        <Account placement="top" />
       </header>
       <aside className="sticky top-0 hidden h-screen w-44 shrink-0 flex-col gap-6 border-r border-neutral-200 p-3 sm:flex lg:w-64">
         {brand}
         <Navigation label="Principal" direction="column" />
         <div className="mt-auto">
-          <UserMenu opens="up" />
+          <Account placement="sidebar" />
         </div>
       </aside>
       <main

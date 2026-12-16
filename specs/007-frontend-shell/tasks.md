@@ -98,8 +98,8 @@ sign in as B, see nothing of A.
 
 **Goal**: profile, search and not-found are public. **Independent test**: open them without a session; `/` asks to sign in.
 
-- [ ] T028 [US4] `FE/App.test.tsx` (failing): US4 scenarios 1–4
-- [ ] T029 [US4] Public routes in `FE/App.tsx`, visitor links with `next` in `FE/components/Layout.tsx` and `FE/components/Navigation.tsx`, and `FE/pages/NotFoundPage.tsx` (Q3, Q15, Q20, Q21)
+- [X] T028 [US4] `FE/App.test.tsx` (failing): US4 scenarios 1–4
+- [X] T029 [US4] Public routes in `FE/App.tsx`, visitor links with `next` in `FE/components/Layout.tsx` and `FE/components/Navigation.tsx`, and `FE/pages/NotFoundPage.tsx` (Q3, Q15, Q20, Q21)
 
 **Checkpoint**: visitors can browse and join.
 

@@ -1,13 +1,17 @@
-import { Route, Routes, useParams } from 'react-router-dom'
+import { Outlet, Route, Routes, useParams } from 'react-router-dom'
 import { GuestOnlyRoute } from './auth/GuestOnlyRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionGate } from './auth/SessionGate'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { Placeholder } from './pages/Placeholder'
 import { RegisterPage } from './pages/RegisterPage'
 
-/** Routes. Who is signed in comes from <AuthProvider> (main.tsx), not from props. */
+/**
+ * Routes (specs/007-frontend-shell/contracts/ui-session.md). Who is signed in comes from <AuthProvider> (main.tsx). Pages
+ * are public unless they are inside ProtectedRoute.
+ */
 export function App() {
   return (
     <SessionGate>
@@ -29,19 +33,24 @@ export function App() {
           }
         />
         <Route
-          path="/*"
           element={
-            <ProtectedRoute>
-              <Layout>
-                <Routes>
-                  <Route index element={<Placeholder title="Inicio" />} />
-                  <Route path="search" element={<Placeholder title="Buscar" />} />
-                  <Route path="u/:username" element={<ProfilePlaceholder />} />
-                </Routes>
-              </Layout>
-            </ProtectedRoute>
+            <Layout>
+              <Outlet />
+            </Layout>
           }
-        />
+        >
+          <Route
+            index
+            element={
+              <ProtectedRoute>
+                <Placeholder title="Inicio" />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/search" element={<Placeholder title="Buscar" />} />
+          <Route path="/u/:username" element={<ProfilePlaceholder />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Routes>
     </SessionGate>
   )
