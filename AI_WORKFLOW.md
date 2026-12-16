@@ -149,3 +149,16 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Cómo se verificó**: tests en rojo antes de implementar, 11 mutantes a mano (todos detectados) y el `EXPLAIN` de la lista
   sobre 100.000 tweets.
 - **La IA propuso X, lo cambié por Y**: _completar al revisar._
+
+### 2026-12-16 — 004-social: follows y likes (spec e implementación)
+- **Delegado**: la feature completa de backend, de `/speckit-specify` a `/speckit-implement`, sin frenar entre tareas.
+  A diferencia de 001-auth no hubo grill: el ingeniero fijó alcance y reglas, y autorizó a escribir autorización y
+  migraciones con la condición de anotar cada una en `specs/004-social/review-notes.md`.
+- **Decisiones que tomó la IA** (D1–D11 en `specs/004-social/decisions.md`), pendientes de la revisión del ingeniero.
+  Las que más conviene mirar: el 400 que faltaba en cuatro operaciones del contrato (D2) y los índices nuevos (D7).
+- **Lo que encontró `/speckit-analyze`**: `CursorCodec`, escrito en el scaffolding, aceptaba fechas que PostgreSQL no
+  puede guardar; un cursor fabricado daba 500. Visto en rojo antes del arreglo (D11). Afectaba a todas las listas.
+- **Cómo se verificó que los tests prueban algo**: cada IT visto en rojo antes de implementar, y 7 mutantes a mano
+  (conflicto, tweet borrado, desempate del cursor, seguidor y seguido invertidos); fallaron los 7.
+- **Fuera de lane, en commits propios**: contrato (`feat(api)`) y `shared/pagination/CursorCodec` (`fix(shared)`).
+- **La IA propuso X, lo cambié por Y**: _completar al revisar._
