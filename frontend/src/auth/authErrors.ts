@@ -2,7 +2,8 @@ import { ApiError } from '../api/errors'
 import { formatApiError } from '../api/formatApiError'
 import { AuthTimeoutError } from '../api/session/authTimeout'
 import type { FieldErrors, Failure } from '../components/form/useForm'
-import { FIELD_RULES, type AuthField } from './fieldRules'
+import { FIELD_RULES } from './fieldRules'
+import type { RegisterValues } from './validation'
 
 /**
  * What the forms show when the server says no (007, Q7; data-model.md "Messages by status and field"). The status and the
@@ -11,7 +12,6 @@ import { FIELD_RULES, type AuthField } from './fieldRules'
  */
 
 type LoginValues = { email: string; password: string }
-type RegisterValues = Record<AuthField, string>
 
 const TAKEN: FieldErrors<RegisterValues> = {
   email: 'Ese email ya está en uso',
