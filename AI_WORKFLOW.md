@@ -7,7 +7,7 @@ Regla: la IA acelera la ejecución; diseño, revisión y criterios de aceptació
 
 | Herramienta | Para qué |
 |---|---|
-| Claude (claude.ai) | RFC, alternativas de diseño, scaffolding inicial del repo |
+| Claude (claude.ai) | RFC, alternativas de diseño, scaffolding inicial del repo. Revisor cruzado: le pasaba cada reporte de los agentes de Claude Code y me marcaba riesgos y alternativas; yo decidía |
 | Claude Code | Implementación por feature dentro de cada worktree |
 | Orca | Orquestar varios agentes en paralelo, uno por git worktree, y revisar sus diffs |
 | GitHub Spec Kit | Flujo spec-driven: constitution → specify → clarify → plan → tasks → analyze → implement |
@@ -18,6 +18,9 @@ Regla: la IA acelera la ejecución; diseño, revisión y criterios de aceptació
 RFC → `/grill-me` → spec (spec-kit) → plan con Constitution Check → tasks → implementación test-first por
 incrementos → revisión del ingeniero (con qué profundidad, en "Qué no se delega") → merge `--no-ff`. Por el plazo, 002–005
 fueron sin `/grill-me`, y 008 y 009 sin spec-kit.
+
+Los reportes de los agentes los revisaba con un segundo Claude en el chat, con contexto limpio, que no había escrito el
+código.
 
 ## Qué no se delega
 
@@ -37,7 +40,8 @@ puede haber decisiones de diseño que no miré en detalle; están todas en el `d
 
 ## La IA propuso X, lo cambié por Y
 
-Los casos que más pesaron. El detalle está en la bitácora y en `decisions.md`.
+Los casos que más pesaron. El detalle está en la bitácora y en `decisions.md`. Varias de estas correcciones las propuso el
+Claude revisor; las evalué y las decidí yo.
 
 | Dónde | La IA propuso o hizo | Lo cambié por | Por qué |
 |---|---|---|---|
@@ -210,7 +214,7 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
 - **Sin grill**: las dudas se resolvieron con la opción más simple que cumple el contrato, la constitución y el RFC, y
   quedaron en `decisions.md` (D1–D13).
 - **Lo que encontró `/speckit-analyze`**: faltaba llamar dos veces a los `GET` en sus tests (XII.5), y el 403 al editar un
-  perfil que pide la regla IV es inalcanzable con `/users/me` (D10; queda a criterio del ingeniero).
+  perfil que pide la regla IV es inalcanzable con `/users/me` (D10).
 - **Lo que atraparon los tests**:
   - el validador de contrato no podía aceptar ningún `UserProfile`, porque el esquema es un `allOf`. Se configuró para
     fusionarlo en vez de ignorar los campos de más, que habría dejado pasar un `email` filtrado;
@@ -225,7 +229,8 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   004-social. Flyway rechaza dos versiones iguales y git no lo marca como conflicto. El agente coordinador lo detectó antes
   de integrar y autoricé renombrarla a `V2026_12_16_0900`, después de confirmar que quedaba detrás de la de 004.
 - **Qué revisé y aprobé**: qué hace esa migración, un índice para el orden de la búsqueda (D1, D2). El resto de D1–D13 lo
-  acepté sin revisarlo línea por línea. Sigue abierto el 403 de la regla IV, que no puede ocurrir con `/users/me` (D10).
+  acepté sin revisarlo línea por línea. El 403 de la regla IV lo
+  cerré así: con `/users/me` es imposible por construcción, y hay un test que lo prueba (D10).
 
 ### 2026-12-16 — 005-timeline-seed: timeline y seed
 - **Delegado**: la feature entera, de la spec a la implementación, sin frenar entre tareas. El ingeniero fijó el

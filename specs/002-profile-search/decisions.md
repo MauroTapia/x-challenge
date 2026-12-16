@@ -19,3 +19,7 @@ la constitución y `docs/rfc.md`, y anotarla acá (2026-12-16). Lo que hay que r
 | D11 | Qué cuenta `tweetsCount` | Todos los tweets no borrados, también las respuestas (para el RFC una respuesta es un tweet) | Excluir respuestas (son bonus) |
 | D12 | Username con formato imposible en `GET /users/{username}` | 404: el contrato no declara 400 en esa operación | Validar el formato |
 | D13 | El validador de contrato rechazaba toda respuesta `UserProfile` (cada rama del `allOf` veía como sobrantes los campos de la otra) | `withResolveCombinators(true)` en `ContractValidator`, en un commit aparte; hay tests de que sigue rechazando campos de más y de menos | Ignorar `additionalProperties` (dejaría pasar un `email` filtrado) o reescribir el esquema sin `allOf` |
+
+**D10 — Decisión del ingeniero (2026-12-16):** con `/users/me` el 403 es imposible por construcción, porque el endpoint solo
+opera sobre el usuario del token. La regla IV se cumple por diseño y lo prueba el test de que `PATCH /users/me` ignora
+cualquier id del cliente (`OwnProfileIT.should_never_change_another_user_even_if_the_body_names_one`).
