@@ -143,3 +143,22 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   fallan los dos.
 - **Lección**: "lo vi en rojo" no alcanza si el rojo es porque falta el código. En concurrencia, el test vale cuando
   falla al quitar la protección, no cuando falla al no existir la función.
+
+### 2026-12-16 — 007-frontend-shell: implementación (`/speckit-implement`)
+- **Delegado**: T001 a T035 y T037 de `specs/007-frontend-shell/tasks.md`, test primero. T036 (Safari) es del ingeniero.
+- **Cómo se revisó**: hasta T008 el agente frenó en cada 🔍. Desde T009 el ingeniero le pidió seguir sin frenar y anotar
+  cada decisión en `specs/007-frontend-shell/review-notes.md`, para revisar todo junto al final.
+- **Lo que cambió el ingeniero**: `expired` solo si había un usuario, la detección de errores de red en un solo lugar, el
+  E2E a 320 px en Chromium y WebKit, y dejar anotado el riesgo aceptado de "Reintentar".
+- **Lo que encontraron los navegadores y no los tests de jsdom**:
+  - un nombre largo estiraba el menú a 530 px en una pantalla de 320, y los links de visitantes llegaban a 363 px;
+  - si la pestaña se cierra apenas se hace clic en "Cerrar sesión", en Chromium el logout no llega al servidor. Queda
+    abierto, con opciones en `review-notes.md`.
+- **Errores del agente**:
+  - la primera versión del E2E de 320 px comparaba contra `window.innerWidth`, que un teléfono agranda cuando el contenido
+    no entra: en el proyecto mobile pasaba con el bug presente. Ahora compara también contra 320;
+  - agregó `keepalive` para el logout perdido antes de medir, y no lo resolvía. Se midió con y sin la opción y quedó
+    anotado qué prueba y qué no;
+  - supuso un bug de autocompletado que no existía; el test lo mostró.
+- **Lección**: jsdom no calcula layout ni cierra pestañas. Para esas dos cosas hace falta un navegador, y un E2E también
+  hay que verlo en rojo en cada proyecto.
