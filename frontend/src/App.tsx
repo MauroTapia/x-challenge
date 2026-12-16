@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { Placeholder } from './pages/Placeholder'
 import { RegisterPage } from './pages/RegisterPage'
+import { SearchPage } from './pages/SearchPage'
 
 /**
  * Routes (specs/007-frontend-shell/contracts/ui-session.md). Who is signed in comes from <AuthProvider> (main.tsx). Pages
@@ -47,7 +48,7 @@ export function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="/search" element={<Placeholder title="Buscar" />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/u/:username" element={<ProfilePlaceholder />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
