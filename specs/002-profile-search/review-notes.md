@@ -20,3 +20,11 @@ Autorización y migraciones que escribió el agente con permiso previo del ingen
 ### El UPDATE del perfil — `users/infrastructure/UserRepository.java`, `updateProfile`
 - **Qué mirar**: filtra por `id` y solo toca `display_name` y `bio`. Es la única escritura nueva sobre `users`.
 - `users/api/UpdateProfileRequest.java`: límites y recorte de espacios (D7, D8).
+
+## Migraciones
+
+### `backend/src/main/resources/db/migration/V2026_12_16_0845__users_created_at_index.sql`
+- **Qué mirar**: solo crea `users_created_idx` en `users (created_at DESC, id DESC)` (D2). No toca datos ni columnas, ni
+  suma una tabla a `TableOwnershipTest`.
+- **Orden entre lanes**: si otra lane mergea después una migración con timestamp menor a `2026_12_16_0845`, Flyway la
+  rechaza en una base que ya aplicó esta. Una base nueva (tests, clon limpio) no tiene ese problema.
