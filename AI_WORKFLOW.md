@@ -232,3 +232,13 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   - supuso un bug de autocompletado que no existía; el test lo mostró.
 - **Lección**: jsdom no calcula layout ni cierra pestañas. Para esas dos cosas hace falta un navegador, y un E2E también
   hay que verlo en rojo en cada proyecto.
+
+### 2026-12-16 — 008-screens-tweets: TweetCard, TweetList, Compose e Inicio
+- **Delegado**: las pantallas de tweets, sin spec-kit por decisión del ingeniero, con el alcance dado en el prompt.
+- **Decisiones del agente, a revisar**:
+  - al publicar, dar like o borrar se corrigen las listas ya cargadas en vez de volver a pedir todas las páginas. Antes se
+    cancelan los pedidos en vuelo: si no, la página que estaba cargando pisa el cambio y un tweet borrado reaparece;
+  - borrar pide confirmación en el lugar, y un 404 al borrar cuenta como borrado;
+  - el visitante ve los likes como un link a `/login`, que vuelve a la misma página.
+- **Cómo se verificó**: los tests de esa carrera se probaron con un mutante (sin la cancelación fallan los dos). Además,
+  crear, like, borrar y scroll contra el backend real con el seed, en Chromium a 320 y 1280 px.
