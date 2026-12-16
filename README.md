@@ -3,112 +3,126 @@
 Red social tipo Twitter para el challenge *AI Verified* de The Flock: registro y login, perfiles, tweets de hasta
 280 caracteres, timeline cronológico con scroll infinito, follow, likes y búsqueda de usuarios, mobile-first.
 
-> Estado: **scaffolding**. Las features se implementan con spec-kit (`specs/`) siguiendo `docs/orca-lanes.md`.
+## Estado
+
+| Parte | Estado |
+|---|---|
+| API completa: auth, perfil, búsqueda, tweets, follow, likes y timeline | Terminada |
+| Frontend: registro, login, logout, sesión, rutas protegidas y layout responsive | Terminado |
+| Frontend: pantallas Inicio, Buscar y Perfil | En desarrollo (lanes 008 y 009) |
+| Seed con datos de demo | Terminado |
 
 ## Runbook
 
 ### Prerrequisitos
 
-| Herramienta | Versión |
-|---|---|
-| Docker + Docker Compose | Docker 24+ con Compose v2 |
-| Java (solo para desarrollo backend) | 21 |
-| Node.js (solo para desarrollo frontend) | 22 |
+| Herramienta | Versión | Para qué |
+|---|---|---|
+| Docker con Compose v2 | Docker 24 o posterior | Es lo único que hace falta para levantar la app y correr el seed |
+| Java (JDK) | 21 | Desarrollo y tests del backend. Maven no hace falta: lo baja `./mvnw` |
+| Node.js | 22 | Desarrollo y tests del frontend |
 
-### Levantar todo (un comando)
+Los puertos **5173**, **8080** y **5432** tienen que estar libres. La primera vez hace falta conexión a internet.
+
+### Levantar todo
 
 ```bash
-cp .env.example .env
-docker compose up -d --build
+cp .env.example .env && docker compose up -d --build
 ```
 
 - App: http://localhost:5173
-- API: http://localhost:8080/api/v1 · Swagger UI (contrato): http://localhost:8080/swagger-ui.html
-- Health: http://localhost:8080/actuator/health
+- API: http://localhost:8080/api/v1
+- Swagger UI, con el contrato: http://localhost:8080/swagger-ui.html
+- Health: http://localhost:8080/actuator/health. Cuando responde `{"status":"UP"}`, la API está lista.
 
-### Seed
+La primera vez tarda varios minutos, porque descarga las dependencias. Si el build falla al descargar Maven
+(`Failed to fetch … apache-maven`), es la red: repetí el comando.
 
-Con el stack levantado (o solo `db` y el backend corriendo):
+```bash
+docker compose logs -f backend   # ver los logs
+docker compose down              # frenar; los datos se conservan
+docker compose down -v           # frenar y borrar la base
+```
+
+### Datos de demo
+
+Con el stack levantado:
 
 ```bash
 ./scripts/seed.sh
 ```
 
-Carga 12 usuarios con 48 tweets, follows y likes cruzados. Solo necesita Docker, espera hasta 60 s a que el backend
+Carga 12 usuarios con 48 tweets, y follows y likes cruzados. Solo necesita Docker, espera hasta 60 s a que el backend
 cree las tablas y se puede repetir: no duplica ni modifica lo que ya existe.
 
-| Email | Password | Qué se ve |
+| Email | Password | Qué tiene |
 |---|---|---|
-| `ana_dev@example.com` | `demo1234` | Timeline de más de una página, para probar el scroll infinito |
+| `ana_dev@example.com` | `demo1234` | Un timeline de más de una página, para probar el scroll infinito |
 
-Los demás usuarios tienen la misma password; por ejemplo, `bruno_ux@example.com` o `carla_data@example.com`. Son
-credenciales públicas de demo: no corras el seed en un entorno real.
+Todos los usuarios de demo usan la misma password; por ejemplo, `bruno_ux@example.com` o `carla_data@example.com`. Son
+credenciales públicas: no corras el seed en un entorno real.
 
 ### Modo desarrollo
 
+Cada bloque va en su terminal, desde la raíz del repo. Si el stack completo está levantado, frenalo antes: usa los
+mismos puertos.
+
 ```bash
-docker compose up -d db                      # solo Postgres
-cd backend && COOKIE_SECURE=false ./mvnw spring-boot:run   # API en :8080 (no lee .env; false para Safari)
-cd frontend && npm ci && npm run dev         # SPA en :5173 (proxy /api → :8080)
+docker compose up -d db                                     # 1. solo PostgreSQL
 ```
+
+```bash
+cd backend && COOKIE_SECURE=false ./mvnw spring-boot:run    # 2. API en :8080
+```
+
+```bash
+cd frontend && npm ci && npm run dev                        # 3. SPA en :5173, con proxy de /api a :8080
+```
+
+El backend no lee `.env`: usa los valores por defecto de `application.yml` o las variables exportadas en la terminal. El
+seed funciona igual en este modo.
 
 ### Tests
 
-```bash
-cd backend && ./mvnw verify      # unit + integración (Testcontainers, necesita Docker) + ArchUnit + cobertura ≥ 85 %
-cd frontend && npm test          # Vitest + Testing Library + MSW
-cd frontend && npm run e2e       # Playwright (con el stack levantado)
-```
+| Qué | Comando | Necesita |
+|---|---|---|
+| Backend completo: unitarios, integración, arquitectura, formato y cobertura | `cd backend && ./mvnw verify` | Docker (Testcontainers) |
+| Un solo test del backend | `cd backend && ./mvnw test -Dtest=DeleteTweetIT` | Docker, si termina en `IT` |
+| Frontend: unitarios y de integración, con MSW | `cd frontend && npm ci && npm test` | — |
+| Frontend: contrato, lint, formato y tipos | `cd frontend && npm run check:api && npm run lint && npm run format:check && npm run typecheck` | — |
+| E2E en Chromium, mobile y WebKit | `cd frontend && npx playwright install chromium webkit && npm run e2e` | El stack levantado |
 
-Reporte de cobertura del backend: `backend/target/site/jacoco/index.html`.
+`./mvnw verify` falla si la cobertura de líneas baja de 85 %; hoy es de 98 %. El reporte queda en
+`backend/target/site/jacoco/index.html`. El CI corre todo esto en cada PR y en cada push a `main`.
 
 ### Variables de entorno
 
-| Variable | Descripción | Default dev |
-|---|---|---|
-| `DB_URL` / `DB_USER` / `DB_PASSWORD` | Conexión a PostgreSQL | `jdbc:postgresql://localhost:5432/xchallenge` |
-| `JWT_SECRET` | Firma de los access tokens: se usa como string, la clave son sus bytes UTF-8 (≥ 32), no se decodifica de base64 | valor de desarrollo |
-| `ACCESS_TOKEN_TTL` / `REFRESH_TOKEN_TTL` | Duración ISO-8601 | `PT15M` / `P7D` |
-| `COOKIE_SECURE` | Atributo `Secure` de la cookie de refresh. En producción, `true` (ver abajo) | `false` en `.env.example` y compose; sin la variable, el backend usa `true` |
-| `CORS_ALLOWED_ORIGINS` | Origen de la SPA | `http://localhost:5173` |
-| `VITE_API_BASE_URL` (frontend) | Origen de la API si no es el mismo | vacío (proxy) |
+Todas tienen un valor por defecto para desarrollo; `.env.example` es el punto de partida.
 
-### Autenticación: secreto, cookie y riesgos conocidos
+| Variable | Descripción | Valor en desarrollo | ¿La usa el compose? |
+|---|---|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Base y credenciales que crea el contenedor de PostgreSQL | `xchallenge` las tres | Sí |
+| `JWT_SECRET` | Clave que firma los access tokens: al menos 32 bytes, tomados tal cual, sin decodificar base64 | Un valor de desarrollo | Sí |
+| `COOKIE_SECURE` | Atributo `Secure` de la cookie de refresh. **`true` en producción** | `false` en `.env.example`; sin la variable, el compose usa `false` y el backend, `true` | Sí |
+| `CORS_ALLOWED_ORIGINS` | Origen de la SPA | `http://localhost:5173` | Sí |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Conexión del backend a PostgreSQL | `jdbc:postgresql://localhost:5432/xchallenge`, `xchallenge`, `xchallenge` | No: las arma con las `POSTGRES_*` |
+| `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL` | Duración de cada token, en ISO-8601 | `PT15M` y `P7D` | No: solo al correr el backend por fuera |
+| `PORT` | Puerto del backend | `8080` | No |
+| `VITE_API_BASE_URL` | Origen de la API, si no es el mismo que el de la SPA. Se lee al compilar el frontend | Vacío | No |
+| `VITE_API_PROXY_TARGET` | Destino del proxy de `npm run dev` | `http://localhost:8080` | No |
 
-**`JWT_SECRET` en producción.** El valor de `.env.example` es solo para desarrollo. Generá uno propio:
+**Antes de producción:**
 
-```bash
-openssl rand -base64 48
-```
-
-El backend usa el string tal cual (sus bytes UTF-8 son la clave HMAC, no se decodifica de base64) y no arranca si
-tiene menos de 32 bytes; el mensaje nombra la variable, nunca el valor.
-
-**`COOKIE_SECURE`: `false` en local, `true` en producción.** La cookie de refresh es `HttpOnly; SameSite=Strict` y,
-con `COOKIE_SECURE=true`, también `Secure`. El stack local corre en HTTP plano, donde Safari descarta las cookies
-`Secure` (también en `http://localhost`) y cada recarga te manda a `/login`; lo mismo le pasa a cualquier navegador
-si abrís la app por IP de la red local. Por eso `.env.example` y `docker-compose.yml` usan `false`. **En producción,
-con HTTPS, tiene que ser `true`**: es lo que usa el backend si la variable no está definida. El E2E `webkit` cubre
-este caso. Por IP de la red local el navegador tampoco tiene `navigator.locks`: los refresh se coordinan solo dentro
-de cada pestaña y la consola avisa una vez.
-
-**Riesgos conocidos, aceptados para el MVP** (`specs/001-auth/decisions.md`):
-
-- **Sesión deslizante sin tope** (Q9): cada refresh da 7 días más desde ese momento; una sesión usada seguido no
-  vence nunca. No hay tope absoluto desde el login.
-- **Respuesta de refresh perdida → re-login** (Q14): si la respuesta del refresh se pierde en la red, el navegador
-  vuelve a presentar el token viejo, el backend lo trata como reuso, revoca la sesión y el usuario tiene que
-  volver a entrar.
-- **Sin rate limit ni bloqueo por intentos fallidos** (Q11): nada frena una adivinación de passwords más allá del
-  costo de BCrypt.
-- **El 409 del registro revela si un email o username ya existe** (Q5, Q22): inevitable sin verificación de
-  email. El login, en cambio, responde igual para email inexistente y password incorrecta.
+- **`JWT_SECRET`:** generá uno propio con `openssl rand -base64 48`. El backend no arranca si tiene menos de 32 bytes.
+- **`COOKIE_SECURE=true`**, con HTTPS. En local va `false` porque el stack usa HTTP, donde Safari descarta las cookies
+  `Secure`: cada recarga cerraría la sesión. Lo mismo pasa en cualquier navegador si abrís la app por la IP de la red
+  local.
 
 ## Arquitectura
 
 ```
 React SPA (Vite, TanStack Query, Tailwind)
-        │  REST /api/v1 · JSON · Problem Details · cursor pagination
+        │  REST /api/v1 · JSON · Problem Details · paginación por cursor
         ▼
 Spring Boot 3 — monolito modular
   auth · users · tweets · social · timeline · shared
@@ -117,17 +131,71 @@ Spring Boot 3 — monolito modular
 PostgreSQL 16
 ```
 
-- **Contract-first**: `contracts/openapi.yaml` es la fuente de verdad. El backend valida cada request/response de
-  los tests de integración contra el contrato; el frontend genera sus tipos (`npm run gen:api`) y CI falla si
-  están desactualizados.
-- **Monolito modular** con reglas verificadas por ArchUnit (`ArchitectureTest`): cada módulo `api → application →
-  domain ← infrastructure`, y los módulos se hablan solo por `application`.
-- **Timeline fan-out on read** con paginación por cursor `(created_at, id)`: simple, consistente y suficiente a esta
-  escala. Evolución: fan-out on write en Redis.
-- **Auth propia**: JWT de 15 min + refresh token rotado en cookie httpOnly, guardado hasheado y revocable. Si un
-  token ya rotado vuelve a aparecer (robo), se revoca toda la sesión. Detalle en `specs/001-auth/`.
+- **Módulos:** cada uno tiene las capas `api → application → domain ← infrastructure`. ArchUnit verifica las reglas en
+  cada build.
+- **Contrato primero:** `contracts/openapi.yaml` es la fuente de verdad. Los tests de integración validan requests y
+  responses contra el contrato, y los tipos del frontend se generan desde ahí. El CI falla si quedan desactualizados.
+- **Datos:** cinco tablas (`users`, `tweets`, `follows`, `likes`, `refresh_tokens`), con migraciones de Flyway que no se
+  editan después de mergeadas.
 
-Decisiones completas y alternativas descartadas: ver el RFC y `.specify/memory/constitution.md` (golden rules).
+### Por qué este stack
+
+- **Java 21 y Spring Boot 3:** es el stack del puesto y donde trabajo más rápido y con más seguridad.
+- **PostgreSQL 16:** follows y likes son relaciones; las claves compuestas y los índices resuelven la unicidad y el orden.
+- **React, Vite y TypeScript, con TanStack Query y Tailwind:** TanStack Query resuelve el caché y el scroll infinito.
+
+### Decisiones y alternativas
+
+| Tema | Decisión | Alternativa descartada y por qué |
+|---|---|---|
+| Arquitectura | Monolito modular | Microservicios: más piezas sin beneficio a esta escala. Next.js con API routes: muestra menos del backend en Java |
+| Timeline | Se arma al leer (fan-out on read), en una sola query | Precalcularlo al escribir en Redis: lecturas más rápidas, pero escrituras caras y otra pieza. Es la evolución natural |
+| Paginación | Cursor opaco con `(created_at, id)` | `OFFSET`: duplica o saltea elementos cuando entran tweets nuevos |
+| Sesión | JWT de 15 minutos en memoria y refresh token en cookie `HttpOnly`, guardado hasheado y rotado en cada uso | Access token en `localStorage`: queda expuesto a XSS |
+| Robo de refresh token | Si reaparece un token ya rotado, se revoca toda la sesión | Responder solo 401: el token robado seguiría sirviendo |
+| Varias pestañas | Un lock del navegador (`navigator.locks`) deja que una sola pestaña renueve la sesión a la vez | Período de gracia en el servidor: obliga a guardar el token nuevo cifrado |
+| Like y follow | Idempotentes: clave compuesta y `ON CONFLICT DO NOTHING` | Responder error al repetir: un reintento del cliente fallaría |
+| Borrado de tweets | Lógico (`deleted_at`). Uno ajeno da 403; uno ajeno ya borrado, 404 | 403 siempre: revelaría que el tweet existió |
+| 280 caracteres | Se cuentan puntos de código Unicode, igual que el contrato y PostgreSQL | `@Size`: cuenta cada emoji como 2 |
+| Contadores | Se calculan con queries | Columnas desnormalizadas: más rápidas, pero hay que mantenerlas consistentes |
+| Datos entre módulos | Un módulo puede leer tablas de otro con SQL, pero solo el dueño las escribe | Pasar todo por servicios: ciclos entre módulos y consultas N+1 |
+| Búsqueda | Coincidencia parcial por nombre o username, con la cuenta más nueva primero | Orden por relevancia: necesita otro cursor y más SQL |
+| Seed | Script SQL fuera de la aplicación | Código Java: agrega datos de demo al jar de producción. Un script contra la API: no es idempotente y todos los tweets tendrían la misma hora |
+
+El detalle está en `docs/rfc.md`, en el `decisions.md` de cada carpeta de `specs/` y en
+`.specify/memory/constitution.md`.
+
+## Pendientes y riesgos conocidos
+
+### Pendientes
+
+- **Pantallas Inicio, Buscar y Perfil:** en desarrollo. Hasta que se integren, la app muestra un texto provisorio en esas
+  rutas; la API que necesitan ya funciona y se puede probar desde Swagger UI.
+- **Registro con un carácter nulo en el nombre:** responde 500 en vez de 400. El formulario no lo genera en un uso normal.
+- **Registro con un nombre de muchos emojis:** 50 emojis dan 400, aunque el contrato los permite, porque `@Size` cuenta
+  cada uno como 2. Los dos errores están en `RegisterRequest`; la solución ya existe en `UpdateProfileRequest`.
+- **E2E del flujo de auth completo:** hoy los E2E cubren la redirección a login sin sesión, que la sesión sobreviva a una
+  recarga y el layout. Falta uno que recorra registro, login, ruta protegida y logout con los formularios; esos pasos
+  están probados con Vitest y MSW.
+- **Safari:** los E2E corren en WebKit, el motor de Safari. Falta la prueba a mano en Safari.
+
+### Riesgos aceptados para el MVP
+
+- **Un logout se puede perder:** si cerrás la pestaña apenas hacés clic en "Cerrar sesión", el pedido puede no llegar al
+  servidor y la sesión sigue abierta en ese navegador. Importa en una computadora compartida. Pasó en Chromium y no en
+  WebKit. La alternativa es mostrar "Cerrando sesión…" hasta que el pedido salga (`specs/007-frontend-shell`, Q16).
+- **Sin rate limiting ni bloqueo por intentos fallidos:** contra la adivinación de passwords solo está el costo de
+  BCrypt, y nada limita cuántos tweets o follows crea una cuenta.
+- **Sesión sin vencimiento absoluto:** cada renovación suma 7 días, así que una sesión que se usa seguido no vence nunca.
+- **Respuesta de renovación perdida:** si la red se corta justo al renovar la sesión, hay que volver a entrar.
+- **El registro revela si un email o un username ya existe:** es inevitable sin verificación de email. El login responde
+  igual en los dos casos.
+
+### Fuera de alcance
+
+Mensajes directos, retweets, hashtags, cuentas privadas, moderación, verificación de email, OAuth, notificaciones e
+imágenes. De los bonus está hecho Docker Compose; para los hilos de respuestas solo está preparado el modelo de datos
+(`parent_id`).
 
 ## Cómo se trabaja en este repo
 
