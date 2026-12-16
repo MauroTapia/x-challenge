@@ -162,3 +162,22 @@ Formato: *qué se delegó · qué propuso la IA · qué cambié y por qué*.
   (conflicto, tweet borrado, desempate del cursor, seguidor y seguido invertidos); fallaron los 7.
 - **Fuera de lane, en commits propios**: contrato (`feat(api)`) y `shared/pagination/CursorCodec` (`fix(shared)`).
 - **La IA propuso X, lo cambié por Y**: _completar al revisar._
+
+### 2026-12-16 — 002-profile-search: de la spec a la implementación en una sola corrida
+- **Delegado**: todo el flujo spec-kit (specify, plan, tasks, analyze, implement) sin frenar entre tareas, solo backend. A
+  diferencia de 001-auth, el ingeniero autorizó de antemano la autorización y las migraciones; a cambio, el agente anotó
+  cada una en `specs/002-profile-search/review-notes.md` para revisarlas línea por línea antes del merge.
+- **Sin grill**: las dudas se resolvieron con la opción más simple que cumple el contrato, la constitución y el RFC, y
+  quedaron en `decisions.md` (D1–D13).
+- **Lo que encontró `/speckit-analyze`**: faltaba llamar dos veces a los `GET` en sus tests (XII.5), y el 403 al editar un
+  perfil que pide la regla IV es inalcanzable con `/users/me` (D10; queda a criterio del ingeniero).
+- **Lo que atraparon los tests**:
+  - el validador de contrato no podía aceptar ningún `UserProfile`, porque el esquema es un `allOf`. Se configuró para
+    fusionarlo en vez de ignorar los campos de más, que habría dejado pasar un `email` filtrado;
+  - un test pedía 404 para el username `%`, pero el firewall de Spring Security responde 400 antes de llegar al
+    controller: se cambió el caso.
+- **Errores que se evitaron al diseñar, cada uno con su test**: `_` como comodín en la búsqueda (es válido en un username),
+  emojis contados como dos caracteres, y dos 500 posibles (carácter NUL y cursor con una fecha imposible).
+- **Verificación**: cada test visto en rojo antes del código, planes de ejecución con 100 000 usuarios (`research.md`) y
+  el quickstart contra la aplicación levantada.
+- **Fuera de lane, en commits propios**: `CursorCodec` y `ContractValidator`.
