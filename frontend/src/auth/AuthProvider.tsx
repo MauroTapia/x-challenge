@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { defaultApi, type Api } from '../api/client'
 import { listenForLogout } from '../api/session/broadcast'
-import { SessionExpiredError, type SessionUser } from '../api/session/refreshCoordinator'
-import { AuthContext, type AuthStatus } from './authContext'
+import { SessionExpiredError } from '../api/session/refreshCoordinator'
+import { AuthContext, type AuthContextValue } from './authContext'
 
 interface Props {
   /** The client and session to use; tests pass one built with their own base URL. */
@@ -10,9 +10,9 @@ interface Props {
   children: ReactNode
 }
 
-type State = { status: AuthStatus; user: SessionUser | null; error: unknown }
-const LOADING: State = { status: 'loading', user: null, error: null }
-const ANONYMOUS: State = { status: 'anonymous', user: null, error: null }
+type State = Pick<AuthContextValue, 'status' | 'user' | 'error' | 'endedBy' | 'logoutFailed'>
+const LOADING: State = { status: 'loading', user: null, error: null, endedBy: null, logoutFailed: false }
+const ANONYMOUS: State = { ...LOADING, status: 'anonymous' }
 
 /**
  * Who is signed in, for the whole app (Q13, Q17, Q18). Starts `loading` and refreshes once on start-up:
@@ -27,17 +27,18 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
   const restore = useCallback(() => {
     api.session.refreshOnce().catch((error: unknown) => {
       if (!(error instanceof SessionExpiredError)) {
-        setState({ status: 'error', user: null, error })
+        setState({ ...LOADING, status: 'error', error })
       }
       // SessionExpiredError: onChange has already announced anonymous
     })
   }, [api])
 
   useEffect(() => {
-    const stopFollowing = api.session.onChange((user) =>
-      setState(user ? { status: 'authenticated', user, error: null } : ANONYMOUS),
+    const stopFollowing = api.session.onChange((user, reason) =>
+      setState(user ? { ...LOADING, status: 'authenticated', user } : { ...ANONYMOUS, endedBy: reason }),
     )
-    const stopListening = listenForLogout(() => setState(ANONYMOUS))
+    // Through the session, not straight to the state: it also has to discard a renewal in flight (007, H2).
+    const stopListening = listenForLogout(() => api.session.end('logout-elsewhere'))
     restore()
     return () => {
       stopFollowing()
@@ -50,8 +51,17 @@ export function AuthProvider({ api = defaultApi, children }: Props) {
     restore()
   }, [restore])
 
-  const logout = useCallback(() => api.session.logout(), [api])
+  const logout = useCallback(async () => {
+    const setFailed = (logoutFailed: boolean) => setState((state) => ({ ...state, logoutFailed }))
+    try {
+      await api.session.logout()
+      setFailed(false)
+    } catch {
+      setFailed(true) // handled: the login page says so and offers to retry (007, Q16)
+    }
+  }, [api])
 
-  const value = useMemo(() => ({ ...state, retry, logout }), [state, retry, logout])
+  const { login, register } = api.session
+  const value = useMemo(() => ({ ...state, retry, login, register, logout }), [state, retry, login, register, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
