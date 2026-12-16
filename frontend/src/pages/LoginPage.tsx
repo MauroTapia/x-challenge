@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { explainLoginError } from '../auth/authErrors'
 import { guestPath } from '../auth/loginPath'
+import { SessionNotice } from '../auth/SessionNotice'
 import { useAuth } from '../auth/useAuth'
 import { validateLogin } from '../auth/validation'
 import { PasswordField } from '../components/form/PasswordField'
@@ -32,6 +33,7 @@ export function LoginPage() {
         </>
       }
     >
+      <SessionNotice />
       <form {...form.props} className="space-y-4">
         {form.error && (
           <p role="alert" className={formAlert}>
