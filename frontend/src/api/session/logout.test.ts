@@ -271,14 +271,28 @@ describe('a logout whose page was left before its request went out (007, Q16)', 
     expect(auth.state.current).toBeNull()
   })
 
-  it('is over once someone signs in: their session survives a reload', async () => {
+  const EVE = { email: 'eve@example.com', username: 'eve', displayName: 'Eve', password: 'correct horse' }
+  it.each([
+    ['signs in', 'bob', (tab: ReturnType<typeof openTab>) => tab.session.login(BOB_LOGIN)],
+    ['registers', 'eve', (tab: ReturnType<typeof openTab>) => tab.session.register(EVE)],
+  ])('is over once someone %s: it never closes their session', async (_case, username, open) => {
     await interruptedLogout()
-    await openTab().session.login(BOB_LOGIN)
+    await open(openTab())
 
     const reloaded = openTab()
     await reloaded.session.refreshOnce()
 
-    expect(reloaded.changes).toEqual([[BOB, null]])
+    expect(reloaded.changes).toEqual([[expect.objectContaining({ username }), null]])
+    expect(auth.state.calls.logout).toBe(0)
+  })
+
+  it('is still pending after a rejected sign-in', async () => {
+    await interruptedLogout()
+    await expect(openTab().session.login({ ...BOB_LOGIN, password: 'nope' })).rejects.toMatchObject({ status: 401 })
+
+    await expect(openTab().session.refreshOnce()).rejects.toBeInstanceOf(SessionExpiredError)
+
+    expect(auth.state.current).toBeNull()
   })
 
   it('is not left pending by a logout that reached the server', async () => {
