@@ -119,7 +119,7 @@ start with the server down and get a retry.
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T032 [P] `proxy_connect_timeout 3s` in `frontend/nginx.conf` (R10, Q22); own commit
+- [X] T032 [P] `proxy_connect_timeout 3s` in `frontend/nginx.conf` (R10, Q22); own commit
 - [ ] T033 [P] `docs/orca-lanes.md`: screens use `useAuth().login` and `register`, not `session.accept`; point to contracts/ui-session.md; own commit
 - [ ] T034 Definition of Done: `npm test`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run check:api`, `npm run build`, and `npm run e2e` on the three projects against the real stack
 - [ ] T035 Run quickstart.md "By hand" and record the results in the PR
