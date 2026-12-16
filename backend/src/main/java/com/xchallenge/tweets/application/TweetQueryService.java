@@ -20,6 +20,7 @@ public class TweetQueryService {
 
     /** @throws NotFoundException if it never existed or is deleted */
     public TweetView get(UUID tweetId, Optional<UUID> viewer) {
-        return views.findById(tweetId, viewer).orElseThrow(() -> new NotFoundException("Tweet not found"));
+        return views.findById(tweetId, viewer)
+                .orElseThrow(() -> new NotFoundException(TweetCommandService.TWEET_NOT_FOUND));
     }
 }

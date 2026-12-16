@@ -21,4 +21,15 @@ class TweetTest {
         assertThat(tweet.getCreatedAt()).isEqualTo(Instant.parse("2026-12-16T10:00:00.123456Z"));
         assertThat(tweet.isDeleted()).isFalse();
     }
+
+    @Test
+    void should_keep_the_first_deletion_time_when_deleted_twice() {
+        Tweet tweet = Tweet.publish(UUID.randomUUID(), "hola", NOW);
+
+        assertThat(tweet.delete(NOW)).isTrue();
+        assertThat(tweet.delete(NOW.plusSeconds(60))).isFalse();
+
+        assertThat(tweet.isDeleted()).isTrue();
+        assertThat(tweet.getDeletedAt()).isEqualTo(NOW);
+    }
 }

@@ -51,6 +51,15 @@ public class Tweet {
         return new Tweet(authorId, content, now.truncatedTo(ChronoUnit.MICROS));
     }
 
+    /** Soft delete. Returns whether this call deleted it: repeating it keeps the first time (D2). */
+    public boolean delete(Instant now) {
+        if (isDeleted()) {
+            return false;
+        }
+        deletedAt = now;
+        return true;
+    }
+
     public boolean isDeleted() {
         return deletedAt != null;
     }

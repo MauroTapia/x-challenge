@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,6 +40,13 @@ public class TweetController {
     @GetMapping("/tweets/{id}")
     public TweetResponse get(@PathVariable UUID id, Viewer viewer) {
         return TweetResponse.of(queries.get(id, viewer.userId()));
+    }
+
+    /** 204, also when its author repeats it (XII.3, XII.5). */
+    @DeleteMapping("/tweets/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id, Viewer viewer) {
+        commands.delete(signedIn(viewer), id);
+        return ResponseEntity.noContent().build();
     }
 
     /** SecurityConfig already stops anonymous writes; if that ever changed, this still answers 401. */

@@ -59,13 +59,13 @@ Paths: `BE/` = `backend/src/main/java/com/xchallenge/`, `BT/` = `backend/src/tes
 
 ### Tests
 
-- [ ] T014 [P] [US2] `BT/tweets/application/TweetCommandServiceTest.java` and `BT/tweets/domain/TweetTest.java`: the table of data-model.md "State transitions"; a second delete keeps the first `deletedAt`
-- [ ] T015 [P] [US2] `BT/tweets/DeleteTweetIT.java`: 204 with empty body, row kept with `deleted_at`, then 404 on read; 403 and still readable; author twice → 204 twice and same `deleted_at`; 404 unknown and for someone else's deleted tweet; 400 malformed id; 401 anonymous and the tweet stays; log (D13)
+- [X] T014 [P] [US2] `BT/tweets/application/TweetCommandServiceTest.java` and `BT/tweets/domain/TweetTest.java`: the table of data-model.md "State transitions"; a second delete keeps the first `deletedAt`
+- [X] T015 [P] [US2] `BT/tweets/DeleteTweetIT.java`: 204 with empty body, row kept with `deleted_at`, then 404 on read; 403 and still readable; author twice → 204 twice and same `deleted_at`; 404 unknown and for someone else's deleted tweet; 400 malformed id; 401 anonymous and the tweet stays; log (D13)
 
 ### Implementation
 
-- [ ] T016 [US2] 🔍 `delete` in `BE/tweets/domain/Tweet.java` (data-model.md `Tweet.deletedAt`) and in `BE/tweets/application/TweetCommandService.java`, with the author check (D2, D3)
-- [ ] T017 [US2] `DELETE /tweets/{id}` in `BE/tweets/api/TweetController.java`
+- [X] T016 [US2] 🔍 `delete` in `BE/tweets/domain/Tweet.java` (data-model.md `Tweet.deletedAt`) and in `BE/tweets/application/TweetCommandService.java`, with the author check (D2, D3)
+- [X] T017 [US2] `DELETE /tweets/{id}` in `BE/tweets/api/TweetController.java`
 
 **Checkpoint**: US1 and US2 tests green.
 
