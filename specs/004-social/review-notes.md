@@ -44,6 +44,20 @@ Autorización y migraciones escritas por el agente con permiso del ingeniero (20
   - que nadie dependa del índice borrado: el nuevo empieza con las mismas dos columnas, así que sirve para lo mismo
     (por ejemplo, contar seguidores en 002);
   - el orden de merge: si otra lane mergea antes una migración con versión posterior a `2026_12_16_0845`, Flyway
-    rechaza esta en las bases que ya la aplicaron. Una base nueva no tiene problema. Antes del merge, renombrarla si
+    rechaza esta en las bases que ya aplicaron la otra. Una base nueva no tiene problema. Antes del merge, renombrarla si
     hace falta.
 - **Tests:** `FollowSchemaIT`.
+
+## Mutantes a mano (T018)
+
+Cada cambio se aplicó solo, se corrió el IT correspondiente y se revirtió. Los 7 hicieron fallar al menos un test.
+
+| Mutante | Lo detecta |
+|---|---|
+| `insertIfAbsent` de follow sin `on conflict do nothing` | `FollowIT`, 2 tests |
+| `insertIfAbsent` de like sin `on conflict do nothing` | `LikeIT`, 2 tests |
+| `existsTweet` sin `deleted_at is null` | `LikeIT`, 1 test |
+| Cursor solo por fecha, sin desempate por id | `FollowListIT`, 1 test en las dos listas |
+| Cursor con `<=` en vez de `<` | `FollowListIT`, 3 tests |
+| Follow con seguidor y seguido invertidos | `FollowIT`, 3 tests |
+| Unfollow con seguidor y seguido invertidos | `FollowIT`, 2 tests |

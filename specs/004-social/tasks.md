@@ -63,9 +63,9 @@ Paths: `BE/…` is `backend/src/main/java/com/xchallenge/…`; `BT/…` is `back
 
 ## Phase 6: Polish
 
-- [ ] T018 Check that the tests prove something: break the guards by hand (conflict clause, deleted filter, cursor tiebreak, actor) and see them fail; record the results in `specs/004-social/review-notes.md`
-- [ ] T019 Entry in `AI_WORKFLOW.md`
-- [ ] T020 `./mvnw verify` green per `specs/004-social/quickstart.md`
+- [X] T018 Check that the tests prove something: break the guards by hand (conflict clause, deleted filter, cursor tiebreak, actor) and see them fail; record the results in `specs/004-social/review-notes.md`
+- [X] T019 Entry in `AI_WORKFLOW.md`
+- [X] T020 `./mvnw verify` green per `specs/004-social/quickstart.md`
 
 ## Dependencies
 
