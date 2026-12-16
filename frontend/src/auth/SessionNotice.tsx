@@ -3,8 +3,14 @@ import { useAuth } from './useAuth'
 
 /** On the sign-in page: what happened to the session that was open on this tab, if the user has to know. */
 export function SessionNotice() {
-  const { logoutFailed } = useAuth()
-  return logoutFailed ? <LogoutFailed /> : null
+  const { endedBy, logoutFailed } = useAuth()
+  if (logoutFailed) return <LogoutFailed />
+  if (endedBy !== 'expired') return null // signed out on purpose, or there was no session: nothing to explain (Q17)
+  return (
+    <p role="status" className="rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+      Tu sesión venció, volvé a entrar.
+    </p>
+  )
 }
 
 /** 007, Q16. This tab is signed out, but the cookie still opens the session: it matters on a shared computer. */

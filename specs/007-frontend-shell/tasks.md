@@ -110,8 +110,8 @@ sign in as B, see nothing of A.
 **Goal**: expired sessions and a server that is down are explained. **Independent test**: expire a session and see why;
 start with the server down and get a retry.
 
-- [ ] T030 [US5] `FE/auth/SessionNotice.test.tsx` and `FE/App.test.tsx` (failing): US5 scenarios 2, 4 and 5 through the whole app; no message on a direct visit or after a logout, here or elsewhere
-- [ ] T031 [US5] Expired message in `FE/auth/SessionNotice.tsx`, shown in `FE/pages/LoginPage.tsx` (Q17, Q24)
+- [X] T030 [US5] `FE/auth/SessionNotice.test.tsx` and `FE/App.test.tsx` (failing): US5 scenarios 2, 4 and 5 through the whole app; no message on a direct visit or after a logout, here or elsewhere
+- [X] T031 [US5] Expired message in `FE/auth/SessionNotice.tsx`, shown in `FE/pages/LoginPage.tsx` (Q17, Q24)
 
 **Checkpoint**: all five stories green.
 

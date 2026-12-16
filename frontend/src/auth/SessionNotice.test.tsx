@@ -81,4 +81,42 @@ describe('SessionNotice on the sign-in page', () => {
     await view.expectUrl('/login')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  describe('when the session expired (007, Q17, Q24)', () => {
+    const EXPIRED = 'Tu sesión venció, volvé a entrar.'
+
+    it.each(['/', '/u/bob?tab=likes'])('says so, and signing in goes back to %s', async (route) => {
+      const view = await signedIn(route)
+
+      await view.expireSession()
+
+      expect(await screen.findByText(EXPIRED)).toBeInTheDocument()
+      await view.expectUrl(`/login?next=${encodeURIComponent(route)}`)
+      view.tab.auth.state.refreshFailure = null
+      await userEvent.type(screen.getByLabelText('Email'), 'ada@example.com')
+      await userEvent.type(screen.getByLabelText('Contraseña'), 'correct horse')
+      await userEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+      await view.expectUrl(route)
+    })
+
+    it('says nothing to a visitor who comes to sign in, or is sent here by a page that needs a session', async () => {
+      const direct = renderSession(<App />, { route: '/login' })
+      await screen.findByRole('heading', { name: 'Iniciar sesión' })
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument()
+      direct.unmount()
+
+      const view = renderSession(<App />, { route: '/' })
+      await view.expectUrl('/login?next=%2F')
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument()
+    })
+
+    it('says nothing after signing out in another tab', async () => {
+      const view = await signedIn('/')
+
+      await view.logoutElsewhere()
+
+      await view.expectUrl('/login')
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument()
+    })
+  })
 })
