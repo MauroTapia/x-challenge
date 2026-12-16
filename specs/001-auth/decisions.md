@@ -100,7 +100,7 @@ opcional en endpoints públicos (`followedByMe`, `likedByMe`).
   `docker-compose.yml` pasan a `COOKIE_SECURE=false`, porque el stack local es HTTP; `application.yml` mantiene
   `true` por defecto y en producción, con HTTPS, va `true`. Playwright suma un proyecto `webkit` y
   `e2e/session.spec.ts` (registro, recarga, la sesión sigue): con `COOKIE_SECURE=true` falla solo en `webkit`.
-  Falta la prueba en Safari real, que hace el ingeniero.
+  El ingeniero lo probó después en Safari real y funciona (T036 de 007).
 
 ### Q11 — Rate limiting y bloqueo por intentos
 - **Decisión:** fuera del MVP; documentado como riesgo conocido en el RFC y el README.

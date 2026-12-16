@@ -55,6 +55,16 @@ Con el stack levantado:
 Carga 12 usuarios con 48 tweets, y follows y likes cruzados. Solo necesita Docker, espera hasta 60 s a que el backend
 cree las tablas y se puede repetir: no duplica ni modifica lo que ya existe.
 
+En Windows, con PowerShell, corré esto desde la raíz del repo cuando http://localhost:8080/actuator/health responda
+`{"status":"UP"}`, porque este comando no espera a que existan las tablas:
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new($false)   # sin esto, Windows PowerShell 5.1 rompe acentos y emojis
+Get-Content -Encoding utf8 scripts/seed.sql | docker compose exec -T db psql -U xchallenge -d xchallenge -v ON_ERROR_STOP=1 --single-transaction
+```
+
+Si cambiaste `POSTGRES_USER` o `POSTGRES_DB` en `.env`, usá esos valores en `-U` y `-d`.
+
 | Email | Password | Qué tiene |
 |---|---|---|
 | `ana_dev@example.com` | `demo1234` | Un timeline de más de una página, para probar el scroll infinito |
@@ -176,7 +186,6 @@ El detalle está en `docs/rfc.md`, en el `decisions.md` de cada carpeta de `spec
   que hoy están probados con Vitest y MSW.
 - **Un request por fila en las listas de usuarios:** la API no dice en las listas si ya seguís a cada uno, así que con
   sesión abierta cada fila pide ese perfil (hasta 20 por página). Se resuelve sumando `followedByMe` al contrato.
-- **Safari:** los E2E corren en WebKit, el motor de Safari. Falta la prueba a mano en Safari.
 
 ### Riesgos aceptados para el MVP
 

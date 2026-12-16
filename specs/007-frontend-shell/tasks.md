@@ -123,7 +123,7 @@ start with the server down and get a retry.
 - [X] T033 [P] `docs/orca-lanes.md`: screens use `useAuth().login` and `register`, not `session.accept`; point to contracts/ui-session.md; own commit
 - [X] T034 Definition of Done: `npm test`, `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run check:api`, `npm run build`, and `npm run e2e` on the three projects against the real stack
 - [X] T035 Run quickstart.md "By hand" and record the results in the PR
-- [ ] T036 **Engineer**: quickstart.md "Safari" on Safari itself (Q10, SC-007)
+- [X] T036 **Engineer**: quickstart.md "Safari" on Safari itself (Q10, SC-007)
 - [X] T037 `AI_WORKFLOW.md` entry for 007-frontend-shell
 
 ---

@@ -83,4 +83,4 @@ Lo corrí con un script de Playwright contra el stack de Docker, en Chromium y e
 Este recorrido encontró dos cosas que los tests no veían: el logout que se pierde y la barra de visitantes, que medía
 363 px en una pantalla de 320 (arreglada en `312df67`, con su E2E).
 
-**Falta T036:** Safari de verdad, que es tuya. El WebKit de Playwright no es Safari.
+**T036:** hecha por el ingeniero, a mano en Safari (2026-12-16). Funciona.
