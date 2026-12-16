@@ -1,40 +1,43 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Navigation } from './Navigation'
+import { UserMenu } from './UserMenu'
 
-const links = [
-  { to: '/', label: 'Inicio' },
-  { to: '/search', label: 'Buscar' },
-]
+const brand = <span className="px-3 font-bold text-sky-800">x-challenge</span>
 
 /**
- * Mobile-first shell. < 640 px: single column + bottom nav. 640–1024 px: narrow sidebar.
- * > 1024 px: full sidebar with labels.
+ * The frame of every page but the forms (007, Q9). Phones: a bar at the top with the user, one at the bottom with the
+ * sections. From 640 px: a sidebar with both, wider from 1024 px.
  */
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl">
-      <nav aria-label="Principal" className="hidden w-20 shrink-0 border-r border-neutral-200 p-4 sm:block lg:w-64">
-        <ul className="space-y-2">
-          {links.map((l) => (
-            <li key={l.to}>
-              <NavLink to={l.to} className="block rounded-full px-3 py-2 hover:bg-neutral-100">
-                {l.label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main className="min-w-0 flex-1 border-neutral-200 pb-16 sm:border-r sm:pb-0">{children}</main>
-      <nav
-        aria-label="Inferior"
-        className="fixed inset-x-0 bottom-0 flex justify-around border-t border-neutral-200 bg-white py-2 sm:hidden"
+    <div className="mx-auto min-h-screen max-w-6xl sm:flex">
+      <a
+        href="#contenido"
+        className="sr-only z-20 rounded-lg bg-white p-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
-        {links.map((l) => (
-          <NavLink key={l.to} to={l.to} className="px-4 py-2">
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
+        Ir al contenido
+      </a>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white px-2 py-2 sm:hidden">
+        {brand}
+        <UserMenu />
+      </header>
+      <aside className="sticky top-0 hidden h-screen w-44 shrink-0 flex-col gap-6 border-r border-neutral-200 p-3 sm:flex lg:w-64">
+        {brand}
+        <Navigation label="Principal" direction="column" />
+        <div className="mt-auto">
+          <UserMenu opens="up" />
+        </div>
+      </aside>
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="min-w-0 flex-1 border-neutral-200 pb-16 outline-none sm:border-r sm:pb-0"
+      >
+        {children}
+      </main>
+      <div className="fixed inset-x-0 bottom-0 border-t border-neutral-200 bg-white py-1 sm:hidden">
+        <Navigation label="Inferior" direction="row" />
+      </div>
     </div>
   )
 }
