@@ -12,7 +12,7 @@ No new table or column.
 
 ## Migration
 
-`V2026_12_16_0845__users_created_at_index.sql`: `CREATE INDEX users_created_idx ON users (created_at DESC, id DESC)`.
+`V2026_12_16_0900__users_created_at_index.sql`: `CREATE INDEX users_created_idx ON users (created_at DESC, id DESC)`.
 
 ## `UserProfile` (read model, not stored)
 

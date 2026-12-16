@@ -23,10 +23,10 @@ Autorización y migraciones que escribió el agente con permiso previo del ingen
 
 ## Migraciones
 
-### `backend/src/main/resources/db/migration/V2026_12_16_0845__users_created_at_index.sql`
+### `backend/src/main/resources/db/migration/V2026_12_16_0900__users_created_at_index.sql`
 - **Qué mirar**: solo crea `users_created_idx` en `users (created_at DESC, id DESC)` (D2). No toca datos ni columnas, ni
   suma una tabla a `TableOwnershipTest`.
-- **Orden entre lanes**: si otra lane mergea después una migración con timestamp menor a `2026_12_16_0845`, Flyway la
+- **Orden entre lanes**: si otra lane mergea después una migración con timestamp menor a `2026_12_16_0900`, Flyway la
   rechaza en una base que ya aplicó esta. Una base nueva (tests, clon limpio) no tiene ese problema.
 
 ## Fuera de la lane `users/**` (commits propios)

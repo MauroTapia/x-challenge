@@ -81,7 +81,7 @@ No setup: module, contract, security and dependencies exist.
 
 ### Implementation
 
-- [X] T012 [US3] 🔍 Migration `backend/src/main/resources/db/migration/V2026_12_16_0845__users_created_at_index.sql` (data-model.md "Migration")
+- [X] T012 [US3] 🔍 Migration `backend/src/main/resources/db/migration/V2026_12_16_0900__users_created_at_index.sql` (data-model.md "Migration")
 - [X] T013 [US3] Search query in `BE/users/infrastructure/UserQueries.java` (research R4), `BE/users/application/UserSearchService.java`, `BE/users/api/UserSummaryResponse.java` and `GET /users` in `BE/users/api/UserController.java` (data-model.md `SearchUsers.q`, `SearchUsers.limit`, `SearchUsers.cursor`)
 
 **Checkpoint**: all stories work.

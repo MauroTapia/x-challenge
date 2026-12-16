@@ -81,7 +81,7 @@ backend/src/main/java/com/xchallenge/
 │       ├── UserQueries.java             # JdbcClient: profile and search SELECTs
 │       └── UserRepository.java          # + updateProfile
 └── shared/pagination/CursorCodec.java   # fix: out-of-range date → 400 (own commit)
-backend/src/main/resources/db/migration/V2026_12_16_0845__users_created_at_index.sql
+backend/src/main/resources/db/migration/V2026_12_16_0900__users_created_at_index.sql
 backend/src/test/java/com/xchallenge/users/
 ├── UsersIntegrationTest.java            # base of the ITs: users, follows, tweets and bearers
 ├── UserProfileIT.java  OwnProfileIT.java  UserSearchIT.java
