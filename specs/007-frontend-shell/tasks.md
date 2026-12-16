@@ -84,7 +84,7 @@ session, sign in, land on `/`, reload.
 **Goal**: navigation, user menu and a sign-out that leaves nothing behind. **Independent test**: sign in as A, sign out,
 sign in as B, see nothing of A.
 
-- [ ] T023 [P] [US3] Test first in `FE/components/UserMenu.test.tsx` (avatar, name, @username; `aria-expanded`; Escape closes and returns focus; sign-out goes to `/login` with no `next`, also from a public page), then `FE/components/UserMenu.tsx` (Q8, Q9)
+- [X] T023 [P] [US3] Test first in `FE/components/UserMenu.test.tsx` (avatar, name, @username; `aria-expanded`; Escape closes and returns focus; sign-out goes to `/login` with no `next`, also from a public page), then `FE/components/UserMenu.tsx` (Q8, Q9)
 - [ ] T024 [US3] Test first in `FE/components/Layout.test.tsx` (sections for a signed-in user, the current one marked, profile points to `/u/<username>`), then `FE/components/Navigation.tsx` and `FE/components/Layout.tsx` with sidebar, bottom bar and top bar (Q9, Q20)
 - [ ] T025 [US3] `frontend/e2e/layout.spec.ts`: at 320 px wide and signed in, on Chromium and WebKit, the bottom bar is visible, the sidebar is hidden, and `scrollWidth <= innerWidth`; the last check also on `/login` and `/register`; seen failing with a fixed-width element (FR-019, SC-008). File of lane 006: own commit
 - [ ] T026 [US3] Test first in `FE/auth/SessionNotice.test.tsx` (failed sign-out notice with "Reintentar"; it goes away on success and on sign-in), then `FE/auth/SessionNotice.tsx` and its place in `FE/pages/LoginPage.tsx` (Q16)
