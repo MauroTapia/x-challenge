@@ -46,7 +46,7 @@ description: "Tasks for 007-frontend-shell"
 - [X] T012 [P] Test first in `FE/auth/GuestOnlyRoute.test.tsx` (a signed-in user goes to `afterSignIn(next)` and "back" does not return), then `FE/auth/GuestOnlyRoute.tsx` (Q14)
 - [X] T013 [P] Test first in `FE/components/form/TextField.test.tsx` and `PasswordField.test.tsx` (label, `aria-invalid`, `aria-describedby`; the show/hide button is `type="button"` with `aria-label` and `aria-pressed` and does not submit), then `FE/components/form/TextField.tsx` and `FE/components/form/PasswordField.tsx` (Q6, Q19)
 - [X] T014 [P] Test first in `FE/components/form/useForm.test.tsx` (validates on submit; then re-checks only fields in error while typing; focus on the first error, also for errors set by the server; disabled while sending; a double submit sends once), then `FE/components/form/useForm.ts` (R7, Q11)
-- [ ] T015 [P] Test first in `FE/auth/authErrors.test.ts` (each row of data-model.md "Messages by status and field"; an unknown field and an unexpected status fall back to `formatApiError`; the server's message text is never read for mapped cases), then `FE/auth/authErrors.ts` (Q7)
+- [X] T015 [P] Test first in `FE/auth/authErrors.test.ts` (each row of data-model.md "Messages by status and field"; an unknown field and an unexpected status fall back to `formatApiError`; the server's message text is never read for mapped cases), then `FE/auth/authErrors.ts` (Q7)
 - [ ] T016 [P] Test first in `FE/components/useDocumentTitle.test.tsx`, then `FE/components/useDocumentTitle.ts` (R9, Q21)
 
 **Checkpoint**: session layer and guards ready; no screen has changed yet.
