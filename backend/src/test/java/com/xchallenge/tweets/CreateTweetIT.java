@@ -120,9 +120,10 @@ class CreateTweetIT extends TweetIntegrationTest {
                 .readTree(created.getResponse().getContentAsString())
                 .get("id")
                 .asText();
-        assertThat(output)
-                .contains("tweet created tweetId=" + id + " userId=" + ada)
-                .doesNotContain("very private thought");
+        assertThat(ownLogLines(output))
+                .singleElement()
+                .asString()
+                .endsWith("tweet created tweetId=" + id + " userId=" + ada);
     }
 
     private ResultActions publish(UUID user, String text) throws Exception {

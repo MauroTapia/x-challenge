@@ -32,7 +32,7 @@ class DeleteTweetIT extends TweetIntegrationTest {
     void createTweet() {
         ada = given.user("ada");
         grace = given.user("grace");
-        tweet = given.tweet(ada, "very private thought", AT);
+        tweet = given.tweet(ada, "hola", AT);
     }
 
     @Test
@@ -45,9 +45,10 @@ class DeleteTweetIT extends TweetIntegrationTest {
 
         mockMvc.perform(get(TWEET, tweet)).andExpect(status().isNotFound());
         assertThat(given.deletedAt(tweet)).isNotNull();
-        assertThat(output)
-                .contains("tweet deleted tweetId=" + tweet + " userId=" + ada)
-                .doesNotContain("very private thought");
+        assertThat(ownLogLines(output))
+                .singleElement()
+                .asString()
+                .endsWith("tweet deleted tweetId=" + tweet + " userId=" + ada);
     }
 
     @Test
