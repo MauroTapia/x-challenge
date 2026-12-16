@@ -11,6 +11,7 @@ import { renderWithProviders } from '../test/render'
 import { server } from '../test/server'
 import { AuthProvider } from './AuthProvider'
 import { ProtectedRoute } from './ProtectedRoute'
+import { SessionGate } from './SessionGate'
 import { useAuth } from './useAuth'
 
 function LoginProbe() {
@@ -46,17 +47,19 @@ describe('AuthProvider (Q13, Q17, Q18)', () => {
   function renderAt(route: string) {
     return renderWithProviders(
       <AuthProvider api={api}>
-        <Routes>
-          <Route path="/login" element={<LoginProbe />} />
-          <Route
-            path="/u/:username"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
+        <SessionGate>
+          <Routes>
+            <Route path="/login" element={<LoginProbe />} />
+            <Route
+              path="/u/:username"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </SessionGate>
       </AuthProvider>,
       { route },
     )
