@@ -1,10 +1,14 @@
 package com.xchallenge.users.infrastructure;
 
+import com.xchallenge.shared.pagination.Cursor;
 import com.xchallenge.users.domain.UserProfile;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -28,6 +32,9 @@ public class UserQueries {
             from users u
             """;
 
+    /** A user found by {@link #search}, with the position its page cursor needs. */
+    public record Match(UUID id, String username, String displayName, Instant createdAt) {}
+
     private final JdbcClient jdbc;
 
     public UserQueries(JdbcClient jdbc) {
@@ -49,6 +56,42 @@ public class UserQueries {
                 .param("viewerId", id)
                 .query(UserQueries::toProfile)
                 .optional();
+    }
+
+    /**
+     * Users whose username or display name contains {@code text}, ignoring case, newest first (research R4).
+     *
+     * @param after position of the last user of the previous page; empty for the first page
+     */
+    public List<Match> search(String text, Optional<Cursor> after, int limit) {
+        var query = jdbc.sql("""
+                        select id, username, display_name, created_at
+                        from users
+                        where (username ilike :pattern or display_name ilike :pattern)
+                        %s
+                        order by created_at desc, id desc
+                        limit :limit
+                        """.formatted(after.isPresent() ? "and (created_at, id) < (:createdAt, :id)" : ""))
+                .param("pattern", "%" + escapeWildcards(text) + "%")
+                .param("limit", limit);
+        if (after.isPresent()) {
+            query = query.param("createdAt", after.get().createdAt().atOffset(ZoneOffset.UTC))
+                    .param("id", after.get().id());
+        }
+        return query.query(UserQueries::toMatch).list();
+    }
+
+    /** The text as a literal inside a {@code LIKE} pattern: {@code _} is common in usernames (D3). */
+    private static String escapeWildcards(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static Match toMatch(ResultSet row, int rowNumber) throws SQLException {
+        return new Match(
+                row.getObject("id", UUID.class),
+                row.getString("username"),
+                row.getString("display_name"),
+                row.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 
     private static UserProfile toProfile(ResultSet row, int rowNumber) throws SQLException {

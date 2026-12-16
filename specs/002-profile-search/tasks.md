@@ -77,12 +77,12 @@ No setup: module, contract, security and dependencies exist.
 ### Tests
 
 - [X] T010 [US3] `BT/shared/pagination/CursorCodecTest.java` (failing): a well-formed cursor with a date PostgreSQL cannot store → 400; then the fix in `BE/shared/pagination/CursorCodec.java`. Shared file: own commit (research R6)
-- [ ] T011 [US3] `BT/users/UserSearchIT.java` (failing): US3 scenarios 1–8, NUL in `q`, default page size, no email or match by email (FR-011), the same `GET` twice gives the same answer (XII.5), and the index of T012 exists
+- [X] T011 [US3] `BT/users/UserSearchIT.java` (failing): US3 scenarios 1–8, NUL in `q`, default page size, no email or match by email (FR-011), the same `GET` twice gives the same answer (XII.5), and the index of T012 exists
 
 ### Implementation
 
 - [X] T012 [US3] 🔍 Migration `backend/src/main/resources/db/migration/V2026_12_16_0845__users_created_at_index.sql` (data-model.md "Migration")
-- [ ] T013 [US3] Search query in `BE/users/infrastructure/UserQueries.java` (research R4), `BE/users/application/UserSearchService.java`, `BE/users/api/UserSummaryResponse.java` and `GET /users` in `BE/users/api/UserController.java` (data-model.md `SearchUsers.q`, `SearchUsers.limit`, `SearchUsers.cursor`)
+- [X] T013 [US3] Search query in `BE/users/infrastructure/UserQueries.java` (research R4), `BE/users/application/UserSearchService.java`, `BE/users/api/UserSummaryResponse.java` and `GET /users` in `BE/users/api/UserController.java` (data-model.md `SearchUsers.q`, `SearchUsers.limit`, `SearchUsers.cursor`)
 
 **Checkpoint**: all stories work.
 
