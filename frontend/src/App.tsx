@@ -1,8 +1,10 @@
 import { Route, Routes } from 'react-router-dom'
+import { GuestOnlyRoute } from './auth/GuestOnlyRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { SessionGate } from './auth/SessionGate'
 import { Layout } from './components/Layout'
 import { Placeholder } from './pages/Placeholder'
+import { RegisterPage } from './pages/RegisterPage'
 
 /** Routes. Who is signed in comes from <AuthProvider> (main.tsx), not from props. */
 export function App() {
@@ -10,7 +12,14 @@ export function App() {
     <SessionGate>
       <Routes>
         <Route path="/login" element={<Placeholder title="Iniciar sesión" />} />
-        <Route path="/register" element={<Placeholder title="Crear cuenta" />} />
+        <Route
+          path="/register"
+          element={
+            <GuestOnlyRoute>
+              <RegisterPage />
+            </GuestOnlyRoute>
+          }
+        />
         <Route
           path="/*"
           element={

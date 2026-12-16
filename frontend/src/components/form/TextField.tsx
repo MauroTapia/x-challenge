@@ -29,6 +29,7 @@ export function TextField({
   trailing,
 }: TextFieldProps) {
   const id = useId()
+  if (hint === error) hint = undefined // it already says so
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined

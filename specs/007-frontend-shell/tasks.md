@@ -59,8 +59,8 @@ description: "Tasks for 007-frontend-shell"
 email and see the field.
 
 - [X] T017 [P] [US1] Test first in `FE/auth/validation.test.ts` (limits and one past each limit, 30 three-byte characters, a display name of spaces), then the registration rules in `FE/auth/validation.ts`, implementing data-model.md `Registration.email`, data-model.md `Registration.username`, data-model.md `Registration.displayName` and data-model.md `Registration.password` (Q12)
-- [ ] T018 [US1] `FE/pages/RegisterPage.test.tsx` (failing): US1 scenarios 1–7 (7: sent and timed out → "No sabemos si se creó tu cuenta. Probá iniciar sesión."; timed out before being sent → network error), `next` honoured and validated on landing, `autocomplete` values, the link to `/login` keeps `next`, an unexpected failure shows its request id and keeps the fields
-- [ ] T019 [US1] `FE/pages/RegisterPage.tsx` and its route in `FE/App.tsx`
+- [X] T018 [US1] `FE/pages/RegisterPage.test.tsx` (failing): US1 scenarios 1–7 (7: sent and timed out → "No sabemos si se creó tu cuenta. Probá iniciar sesión."; timed out before being sent → network error), `next` honoured and validated on landing, `autocomplete` values, the link to `/login` keeps `next`, an unexpected failure shows its request id and keeps the fields
+- [X] T019 [US1] `FE/pages/RegisterPage.tsx` and its route in `FE/App.tsx`
 
 **Checkpoint**: an account can be created from the browser.
 

@@ -33,6 +33,14 @@ describe('TextField (007, Q6)', () => {
     expect(screen.getByLabelText('Usuario')).toHaveAccessibleDescription('Muy corto De 3 a 15')
   })
 
+  it('does not say the same thing twice when the error is the hint', () => {
+    render(
+      <TextField label="Usuario" name="username" value="a" onChange={() => {}} hint="De 3 a 15" error="De 3 a 15" />,
+    )
+
+    expect(screen.getByLabelText('Usuario')).toHaveAccessibleDescription('De 3 a 15')
+  })
+
   it('keeps two fields with the same name apart', () => {
     render(
       <>
